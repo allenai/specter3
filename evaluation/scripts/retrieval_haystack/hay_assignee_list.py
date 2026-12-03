@@ -14,6 +14,7 @@ Compression (phase `compress`, CPU): hay_compress.variants applied per profile p
 Usage: hay_assignee_list.py list|onetext_fill|onetext|promote <model> [<ckpt dir>] | compress <model> <dims csv> [<ckpt dir>]"""
 import json, os, sys, time, shutil
 import numpy as np
+import pyarrow.ipc as ipc
 ARGV = sys.argv[1:]
 sys.path.insert(0, "/root/specterv3_development/scratch/haystack")
 import hay_assignee as A            # (resets sys.argv on import)
@@ -27,6 +28,14 @@ def _sim_fn(score):
     if score == "l2":
         return lambda P, D, dsq: -np.sqrt(np.maximum((P * P).sum(1)[:, None] + dsq[None, :] - 2 * P @ D.T, 0.0))
     return lambda P, D, dsq: P @ D.T
+
+
+_TXT = {}
+def _doc_text():
+    if not _TXT:
+        tb = ipc.open_file(f"{A.D}/document_store.arrow").read_all().select(["doc_id", "text"])
+        _TXT.update(zip(tb.column("doc_id").to_pylist(), tb.column("text").to_pylist()))
+    return _TXT
 
 
 def _prep(X, score):
@@ -53,7 +62,7 @@ def _write(mode, short, cfg, q, docs, per, score):
 
 def listwise(model, ckpt):
     cfg, short, q, docs, Dm, P, rel_of, skip_of = A._load(model, ckpt)
-    A._CZ = A.H._canon([r.tobytes() for r in Dm]) if A.H.DEDUP else None   # 2026-12-01 HAY_DEDUP (identical documents collapsed)
+    A._CZ = A.H._canon([_doc_text()[d] for d in docs]) if A.H.DEDUP else None   # 2026-12-02: by exact document text (embedding bytes merged patents that only share their first 512 tokens for truncating models)   # 2026-12-01 HAY_DEDUP (identical documents collapsed)
     score = run.resolve(cfg)[1].get("score"); D = _prep(Dm, score); dsq = (D * D).sum(1); sf = _sim_fn(score)
     S = {m: [] for m in ("top3", "max", "mean", "p75mean")}; t0 = time.time()
     for i, p in enumerate(P):
@@ -92,6 +101,7 @@ def onetext(model, ckpt):
     if store.missing(items):
         raise RuntimeError(f"{short}: {len(store.missing(items))} profiles not encoded -- run onetext_fill first")
     _, _, q, docs, Dm, _, rel_of, skip_of = A._load(model, ckpt)
+    A._CZ = A.H._canon([_doc_text()[d] for d in docs]) if A.H.DEDUP else None   # 2026-12-02: the one-text mode collapses too
     score = run.resolve(cfg)[1].get("score"); D = _prep(Dm, score); dsq = (D * D).sum(1); sf = _sim_fn(score)
     Q = _prep(store.get(qk).astype(np.float32), score)
     per = A._per_query(q, docs, lambda i: sf(Q[i:i + 1], D, dsq)[0], rel_of, skip_of)
@@ -120,7 +130,7 @@ def variants(Q, D, full, score, dims):
 
 def compress(model, dims, ckpt):
     cfg, short, q, docs, Dm, P, rel_of, skip_of = A._load(model, ckpt)
-    A._CZ = A.H._canon([r.tobytes() for r in Dm]) if A.H.DEDUP else None   # 2026-12-01 HAY_DEDUP
+    A._CZ = A.H._canon([_doc_text()[d] for d in docs]) if A.H.DEDUP else None   # 2026-12-02: by exact document text (embedding bytes merged patents that only share their first 512 tokens for truncating models)   # 2026-12-01 HAY_DEDUP
     score = run.resolve(cfg)[1].get("score"); full = Dm.shape[1]
     if score == "l2":
         sys.exit(f"{short}: l2 scoring not supported here")

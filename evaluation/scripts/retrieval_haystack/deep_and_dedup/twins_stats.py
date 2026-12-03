@@ -2,7 +2,9 @@
 import pyarrow.dataset as pad, pyarrow.ipc as ipc, glob, os, hashlib
 import pandas as pd
 rows=[]
-for root in ["v97","v102","v103","v104","v98","v112","v101"]:
+# 2026-12-02: TWINS_ROOTS / TWINS_OUT (opt-in: the PRE-dedup opt-in copies optin, optin_lc, optin_v113_lq -> twins_stats_optin.json)
+ROOTS=os.environ.get("TWINS_ROOTS","v97,v102,v103,v104,v98,v112,v101").split(",")
+for root in ROOTS:
     for d in sorted(glob.glob(f"/weka/aps/specter3/haystack/{root}/*")):
         if not os.path.isdir(f"{d}/qrels"): continue
         try: t=ipc.open_file(f"{d}/document_store.arrow").read_all().select(["doc_id","text"]).to_pandas()
@@ -31,4 +33,4 @@ for root in ["v97","v102","v103","v104","v98","v112","v101"]:
 # identical twin counts as non-relevant (unjudged or judged negative, not skipped), number of such twins
 import json as _j
 _j.dump([dict(root=r[0], set=r[1], corpus=r[2], docs_with_twin=r[3], queries=r[4], affected_queries=r[5], harmful_twins=r[6]) for r in rows],
-        open("/root/specterv3_development/scratch/haystack/twins_stats.json", "w"), indent=1)
+        open(os.environ.get("TWINS_OUT","/root/specterv3_development/scratch/haystack/twins_stats.json"), "w"), indent=1)

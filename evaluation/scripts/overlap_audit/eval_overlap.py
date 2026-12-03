@@ -33,6 +33,17 @@ JC = "/weka/aps/specter3/job_cache"
 V5 = "gpt_sol_6_1_labels_cached_500q"
 VT = "gpt_sol_6_1_labels_cached_test_500q"
 
+# 2026-12-02 (user: every result on the opt-in copies): OVERLAP_OPTIN=1 -> the 7 Asta-derived test / dev sets from their opt-in payloads
+# (/weka/aps/specter3/optin/cache, collection v108/v116 *_opt_in v4) and the haystack query sides from the v116 data; out results_optin.json.
+OPTIN = os.environ.get("OVERLAP_OPTIN") == "1"; OC = "/weka/aps/specter3/optin/cache"; LQV = "pf_required_criteria_appended_v3_gpt_labels_500q"
+OPT_TEST = {"quote": f"{OC}/quote__{VT}_opt_in.pkl", "paper": f"{OC}/paper__{VT}_opt_in.pkl", "statement": f"{OC}/statement__{VT}_opt_in.pkl",
+            "abstractive_descriptions": f"{OC}/abstractive_descriptions__{VT}_opt_in.pkl",
+            "quote_long_context": f"{OC}/quote_long_context__{VT}_long_context_opt_in.pkl",
+            "lq_quote_test": f"{OC}/lq_quote_test__{LQV}_opt_in.pkl", "lq_paper_test": f"{OC}/lq_paper_test__{LQV}_opt_in.pkl"}
+OPT_DEV = {"quote": f"{OC}/quote__{V5}_opt_in.pkl", "paper": f"{OC}/paper__{V5}_opt_in.pkl", "statement": f"{OC}/statement__{V5}_opt_in.pkl",
+           "abstractive_descriptions": f"{OC}/abstractive_descriptions__{V5}_opt_in.pkl",
+           "quote_long_context": f"{OC}/quote_long_context__{V5}_long_context_opt_in.pkl",
+           "lq_quote": f"{OC}/lq_quote__{LQV}_opt_in.pkl", "lq_paper": f"{OC}/lq_paper__{LQV}_opt_in.pkl"}
 TRAIN = ["abstractive_descriptions_train", "citations_mix5_train", "search_train", "qasper_evidence_reranking_train", "patent_citations_train",
          "patentmatch_train", "quote_train", "belb_entity_linking_train", "paper_train", "statement_train", "s2and_author_disambiguation_train"]
 TI = {t: i for i, t in enumerate(TRAIN)}
@@ -306,6 +317,7 @@ def test_sets():
             ps = [f"{DF4}/s2and_author_disambiguation_v2__test.pkl"]
         else:
             ps = [f"{T500}/{s}__{VT}.pkl"]
+        if OPTIN and s in OPT_TEST: ps = [OPT_TEST[s]]
         out.append((s, v["group"], ps))
     return out
 
@@ -318,7 +330,7 @@ def dev_sets():
     out = []
     for s in ns["OWN"] + ns["HO"]:
         t, v = ns["TASK"].get(s, s), ns["VAR"].get(s, V5)
-        out.append((s, "dev_trained" if s in ns["OWN"] else "dev_heldout", [f"{DF4}/{t}__{v}.pkl"]))
+        out.append((s, "dev_trained" if s in ns["OWN"] else "dev_heldout", [OPT_DEV[s]] if OPTIN and s in OPT_DEV else [f"{DF4}/{t}__{v}.pkl"]))
     return out
 
 
@@ -337,7 +349,7 @@ def main():
             results.append(r)
             print(kind, s, "q", r["queries"].get("seen", 0), "pos", r["positives"].get("seen", 0), "pair", r["pairs"].get("seen", 0),
                   "qpaper", r["queries"].get("paper", 0), "pospaper", r["positives"].get("paper", 0), flush=True)
-    for v in ("v97", "v98", "v101"):
+    for v in (("v116_main", "optin_v116_lc", "optin_v116_lq", "v101") if OPTIN else ("v97", "v98", "v101")):
         for ddir in sorted(glob.glob(f"{HAY}/{v}/*/")):
             ddir = ddir.rstrip("/")
             ds = os.path.basename(ddir)
@@ -350,8 +362,8 @@ def main():
             print("haystack", v, ds, "q", r["queries"].get("seen", 0), "pos", r["positives"].get("seen", 0), "pair", r["pairs"].get("seen", 0),
                   "qpaper", r["queries"].get("paper", 0), flush=True)
     json.dump(dict(recipe="components/specter3_training/configs/recipe_ladder_newL7r3t_mrl.yaml", train_stats=tstats, results=results),
-              open(f"{HERE}/results.json", "w"), indent=1)
-    json.dump(examples, open(f"{HERE}/examples.json", "w"), indent=1)
+              open(f"{HERE}/results{'_optin' if OPTIN else ''}.json", "w"), indent=1)
+    json.dump(examples, open(f"{HERE}/examples{'_optin' if OPTIN else ''}.json", "w"), indent=1)
 
 
 if __name__ == "__main__":

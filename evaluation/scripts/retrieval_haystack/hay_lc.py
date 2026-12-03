@@ -18,7 +18,7 @@ import hay_eval as H
 from devfull import models
 from devfull4 import cache, run
 
-D = os.environ.get("HAY_LC_DIR", "/weka/aps/specter3/haystack/v98/internal_quote_long_context")   # 2026-11-30: opt-in copy via HAY_LC_DIR (+ HAY_OUT)
+D = os.environ.get("HAY_LC_DIR", "/weka/aps/specter3/haystack/v98/internal_quote_long_context")   # 2026-11-30: opt-in copy via HAY_LC_DIR (+ HAY_OUT); 2026-12-02: HAY_LC_COLLECTION / HAY_LC_VARIANT label the results
 TASK = "quote_long_context"; OUT = H.OUT
 LC_LEN = 32768; LC_BATCH = {"0.6B": 4, "270M": 4, "checkpoint": 4, "4B": 1}
 NOPATCH = ("mxbai-large", "paecter", "patembed-large", "patembed-large-allprompt", "patembed-large-noprompt")   # 512-token runs (as their LC test)
@@ -127,7 +127,7 @@ def evaluate(model, ckpt):
         keep, rel = H._dedup(keep, rel, cz)
         per.append(dict(qid=qid, n_rel=int(rel[keep].sum()), n_ranked=int(keep.sum()), **H._metrics(s[keep], rel[keep])))
     res = dict(model=short, config_arg=cfg, task=TASK, haystack="internal_quote_long_context", split="test", scoring="single_vector_whole_paper",
-               collection="v98" if "v98" in D else "v108", variant="gpt_sol_6_1_labels_cached_test_500q_pool50_long_context/v2/r1" if "v98" in D else "gpt_sol_6_1_labels_cached_test_500q_pool50_long_context_opt_in/v4", stats=st, n_queries=len(per),
+               collection=os.environ.get("HAY_LC_COLLECTION") or ("v98" if "v98" in D else "v108"), variant=os.environ.get("HAY_LC_VARIANT") or ("gpt_sol_6_1_labels_cached_test_500q_pool50_long_context/v2/r1" if "v98" in D else "gpt_sol_6_1_labels_cached_test_500q_pool50_long_context_opt_in/v4"), stats=st, n_queries=len(per),
                corpus=len(keys), ndcg10=float(np.mean([p["ndcg10"] for p in per])), mrr=float(np.mean([p["mrr"] for p in per])),
                **{f"recall@{k}": float(np.mean([p[f"recall@{k}"] for p in per])) for k in (10, 20, 50)}, per_query=per)
     json.dump(res, open(f"{OUT}/{short}__{TASK}.json", "w"))

@@ -15,12 +15,15 @@ Usage: hay_lq.py fill <model> | eval <model>            (baselines, = hay_eval.p
        hay_lq.py mxbai                                   (scratch/mxbai/mxbai_eval.py hay)
        hay_lq.py compress <model | name=ckpt> <dims csv>  (haystack/hay_compress.py)"""
 import json, os, runpy, sys
-os.environ["HAY_DIR"] = "/weka/aps/specter3/haystack/v112"        # read by hay_eval at import
+# 2026-12-02 (user: score the v116 long-query opt-in copies): HAY_LQ_DIR / HAY_LQ_COLLECTION / HAY_LQ_VARIANT override the data dir and the
+# collection / variant fields written into the results (defaults = v112, unchanged output); pair with HAY_OUT.
+os.environ["HAY_DIR"] = os.environ.get("HAY_LQ_DIR", "/weka/aps/specter3/haystack/v112")        # read by hay_eval at import
 HERE = "/root/specterv3_development/scratch/haystack"; sys.path.insert(0, HERE)
 ARGV = sys.argv[1:]; sys.argv = [sys.argv[0]]
 import hay_eval as H  # noqa: E402
 
-VARIANT = "pf_required_criteria_appended_gpt_sol_6_1_labels_cached_pool50/v1"
+VARIANT = os.environ.get("HAY_LQ_VARIANT", "pf_required_criteria_appended_gpt_sol_6_1_labels_cached_pool50/v1")
+COLLECTION = os.environ.get("HAY_LQ_COLLECTION", "v112")
 LQ = {"internal_quote": ("lq_quote_test", "quote"), "internal_paper": ("lq_paper_test", "paper")}
 for _name, (_t, _base) in LQ.items():
     H.TASKS[_t] = {**H.TASKS[_base], "group": "lq_haystack", "entry": f"v112/{_name}", "split": "test", "root": f"{H.HAY}/{_name}"}
@@ -44,7 +47,7 @@ def evaluate(model):
     _evaluate(model)
     short = H.run.resolve(H.config_of(model))[0]
     for t, *_ in splits():
-        p = f"{H.OUT}/{short}__{t}.json"; r = json.load(open(p)); r["variant"] = VARIANT; r["collection"] = "v112"
+        p = f"{H.OUT}/{short}__{t}.json"; r = json.load(open(p)); r["variant"] = VARIANT; r["collection"] = COLLECTION
         json.dump(r, open(p, "w"))
 
 
