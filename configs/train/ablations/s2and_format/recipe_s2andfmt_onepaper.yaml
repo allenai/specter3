@@ -1,0 +1,83 @@
+model:
+  dropout: 0.1
+  max_seq_length: 4096
+  name: microsoft/harrier-oss-v1-0.6b
+  use_flash_attention: true
+loss:
+  name: gist
+  gist_temperature: 0.05
+  gist_mini_batch_size: 32
+  gist_contrast_anchors: false
+  gist_contrast_positives: false
+  gist_margin_strategy: absolute
+  gist_mask_explicit_negs: false
+  gist_mask_same_query: true
+  log_loss_diagnostics: true
+  gist_guide: microsoft/harrier-oss-v1-0.6b
+  gist_margin: -0.1
+data:
+  default_eval_max_anchors: null
+  default_eval_max_negatives: null
+  default_eval_num_positives: 1
+  default_max_anchors: null
+  default_num_negatives: 5
+  default_num_positives: 1
+  local_cache_dir: /tmp/specter3_job_cache/
+  multi_dataset_sampler: proportional_rank_synced
+  datasets:
+  - name: s2and_author_disambiguation_train
+    path: /weka/aps/specter3/derived/s2and_v2_onepaper
+    split: train
+    longform: false
+    num_positives: all
+    dataset_setting: author_disambiguation
+    num_negatives: 5
+    row_selection_path: /weka/aps/specter3/ladder/sel/s2and_author_disambiguation_n100000_L4.parquet
+  - name: gsrm_500q
+    path: s3://ai2-s2-analytics/danyh/data_share/cooperative_labeling/gpt_sol_6_1_labels_cached_500q/filtering_queue_gsrm_v1/v1
+    split: test
+    dataset_setting: gsrm
+    longform: false
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: null
+    eval_mode: list
+  - name: s2and_author_disambiguation_dev
+    path: s3://ai2-s2-analytics/danyh/data_share/specter_task_datasets/internal/s2and_author_disambiguation/v2
+    split: dev
+    dataset_setting: author_disambiguation
+    longform: false
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: null
+    eval_mode: list
+training:
+  batch_size: 32
+  bf16: true
+  deepspeed_config: null
+  eval_batch_size: 16
+  eval_on_start: true
+  eval_steps: 25
+  eval_with_prompts: true
+  fp16: false
+  gradient_accumulation_steps: 16
+  gradient_checkpointing: true
+  learning_rate: 4.0e-05
+  logging_steps: 2
+  lr_scheduler_type: cosine
+  max_grad_norm: 5.0
+  metric_for_best_model: cosine_ndcg@10
+  num_epochs: 1
+  output_dir: /weka/aps/specter3/ladder/runs/s2andfmt_onepaper
+  save_steps: 50
+  save_strategy: steps
+  train_with_prompts: true
+  warmup_steps: 0.1
+  weight_decay: 0.01
+seed: 42
+wandb:
+  enabled: true
+  entity: ai2-s2
+  project: specter3-train
+  run_group: ladder_v1_s2andfmt
+  run_name: s2andfmt_onepaper

@@ -1,0 +1,76 @@
+{
+  "code_provenance": {
+    "available": true,
+    "branch": "master",
+    "commit": "63aed43ee635d351c9449093c3a85d092b4bb63b",
+    "dirty_file_count": 11,
+    "is_dirty": true,
+    "repo_root": "/data/specterv3"
+  },
+  "code_sha256": {
+    "pipelines/collection_filter_v2/__init__.py": "18e47ecdce5ecdfc78f78c769bcf14344a613af9a3614212ff235a96f8d61f4d",
+    "pipelines/collection_filter_v2/audit.py": "d4a6452b26c0a70480194856f9faa0b2c031e042f047650f4db68f3f8fb27133",
+    "pipelines/collection_filter_v2/census.py": "7eb467a96feafbd02f97b8afe336956b8d42f01b941b692f75e13f9f2a801847",
+    "pipelines/collection_filter_v2/claim_difficulty.py": "fd5306ac71b1757d821a2f95b57ab53c656e84bff790867b408158bc0464bf76",
+    "pipelines/collection_filter_v2/collection.py": "61a01d3cd0363ef3a61592a33f11c13431b8e7583bc5c622566acf3332c23a9c",
+    "pipelines/collection_filter_v2/drive.py": "e34896e63901daa81faf67b3f16fc344834d1d90f26cfe0cb13546bbedd41067",
+    "pipelines/collection_filter_v2/inventory.py": "ca2ea94443e01b8ab887f2fb846a3123b8f0f14eaa4c22fa748a5a504a3de8eb",
+    "pipelines/collection_filter_v2/io.py": "2b51ece11bc34eeee2dd66bebb0e536fd80e116ccdfcad42eca3f4d27a278902",
+    "pipelines/collection_filter_v2/manage.py": "f4e161a228fc22b12c686243f938a5de0eebae6311a8f0d5771d2dd1cb573258",
+    "pipelines/collection_filter_v2/materialize.py": "b09f9d5418e1b56e4aedc789d98643100e5767876e4d65313adcc9834c876ce9",
+    "pipelines/collection_filter_v2/prepare.py": "5009a3f36790fbdd4dc7e9d3b510e0ea650402f66b103b190cd35c54d58d389c",
+    "pipelines/collection_filter_v2/publish.py": "1434e0738b466d63f7da32d322e46014f540974b0292929affa3392b95f5f395",
+    "pipelines/collection_filter_v2/reserve.py": "9f04753fcb66c9d92d57fcb50857579556544d61ce001d9b017225c16470f085"
+  },
+  "dataset_name": "adhteb_public_benchmark",
+  "dataset_setting": "adhteb_public_benchmark",
+  "document_store": {
+    "format": "arrow_ipc_file",
+    "path": "document_store.arrow",
+    "rows": 281,
+    "size_bytes": 319210
+  },
+  "filter_records_path": "filter_records",
+  "filter_v2": {
+    "base_uri": "s3://ai2-s2-analytics/danyh/data_share/external_formatted_task_datasets/adhteb_public_benchmark/v4",
+    "comparisons": 5497,
+    "decision_rule": "score_retain >= threshold",
+    "minimum_retained_negatives": 0,
+    "model": {
+      "candidate_name": "v2-rc",
+      "model_subdir": "model",
+      "release_name": "filter-v2",
+      "training_metrics_sha256": "8be6ce15b4bdcd0b42cd5bcbc5e2eedbf301377d947daff3cf0bfdfed615be1f",
+      "training_result_manifest_sha256": "8c2e755777474e1944a0962c61959d3fab0c6fcc8b792a1885292650ccd3c3b9",
+      "training_run": "data/internal_reconstruction/may_sep_2026_production_settings_filter_search_20260923_run1/paper_pf_seed_replica/arms/pf12000_seed20260924",
+      "training_run_config_sha256": "062b5f7e9a5ef43c77ed26d3e18fb23ce4b9172b33aa70516030270748756559"
+    },
+    "negative_retained": 5471,
+    "score_reports": [
+      {
+        "bundle_hash": "ceb9f5b515b0701714d431297ad3725d3a1a9d1b54a3894e291d2b1102fb8493",
+        "count": 1000,
+        "validated": true
+      },
+      {
+        "bundle_hash": "c617c4e1f665bc4f743f4627208d2b3a2df8421c155e75a3316361d4ce331d16",
+        "count": 4497,
+        "validated": true
+      }
+    ],
+    "source_manifest_sha256": "55f2ae0f2f3c23506672ee4ca2f0b3568015426bc61b1a717e7fc54bd9086220",
+    "source_path": "data/collection_filter_v2/sources/adhteb_public_benchmark/prefilter",
+    "threshold": 0.40333181619644165,
+    "threshold_report_sha256": "2d7ef36c9d62cf3af741792c310e2aceb854e09241883169aa58db8ad8671a02",
+    "threshold_status": "pooled_fallback"
+  },
+  "input_boundary": "post_filter",
+  "query_records_format": "parquet",
+  "query_records_partitioning": [
+    "dataset_setting",
+    "split"
+  ],
+  "query_records_path": "query_records",
+  "schema_version": "formatted_task_dataset_filter_v2/v1",
+  "version": "v5"
+}

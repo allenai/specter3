@@ -1,0 +1,665 @@
+{
+ "_about": "The 54 test sets of the report's main table (tab:main): group, label, query / row counts, and the (task, collection variant) entries scored for each (ADHTEB = 4 cohorts pooled by rows). Variants resolve through shared/task-dataset-collections (v112). Generated from scripts/results_pipeline/test_table/build_t500v95.py SETS + the page data.",
+ "sets": {
+  "scidocs": {
+   "group": "science",
+   "label": "scidocs",
+   "n_queries": 500,
+   "n_instances": 2464,
+   "entries": [
+    {
+     "task": "scidocs",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "trec_biogen": {
+   "group": "science",
+   "label": "trec biogen",
+   "n_queries": 488,
+   "n_instances": 819,
+   "entries": [
+    {
+     "task": "trec_biogen",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "nfcorpus": {
+   "group": "science",
+   "label": "nfcorpus",
+   "n_queries": 323,
+   "n_instances": 12334,
+   "entries": [
+    {
+     "task": "nfcorpus",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "trec_covid": {
+   "group": "science",
+   "label": "trec-covid",
+   "n_queries": 50,
+   "n_instances": 24673,
+   "entries": [
+    {
+     "task": "trec_covid",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "relish": {
+   "group": "science",
+   "label": "relish",
+   "n_queries": 500,
+   "n_instances": 7061,
+   "entries": [
+    {
+     "task": "relish",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "patenteb_retrieval_mixed": {
+   "group": "patenteb",
+   "label": "patenteb retrieval mixed",
+   "n_queries": 494,
+   "n_instances": 746,
+   "entries": [
+    {
+     "task": "patenteb_retrieval_mixed",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "patenteb_retrieval_out": {
+   "group": "patenteb",
+   "label": "patenteb retrieval out",
+   "n_queries": 425,
+   "n_instances": 734,
+   "entries": [
+    {
+     "task": "patenteb_retrieval_out",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "lrbench_pc": {
+   "group": "science",
+   "label": "lrbench pc",
+   "n_queries": 199,
+   "n_instances": 199,
+   "entries": [
+    {
+     "task": "lrbench_pc",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "lrbench_rc": {
+   "group": "science",
+   "label": "lrbench rc",
+   "n_queries": 445,
+   "n_instances": 445,
+   "entries": [
+    {
+     "task": "lrbench_rc",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "patenteb_effect2full": {
+   "group": "patenteb",
+   "label": "patenteb effect\u2192full",
+   "n_queries": 500,
+   "n_instances": 539,
+   "entries": [
+    {
+     "task": "patenteb_effect2full",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "patenteb_effect2substance": {
+   "group": "patenteb",
+   "label": "patenteb effect\u2192substance",
+   "n_queries": 500,
+   "n_instances": 519,
+   "entries": [
+    {
+     "task": "patenteb_effect2substance",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "litsearch": {
+   "group": "science",
+   "label": "litsearch",
+   "n_queries": 500,
+   "n_instances": 539,
+   "entries": [
+    {
+     "task": "litsearch",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "patenteb_retrieval_in": {
+   "group": "patenteb",
+   "label": "patenteb retrieval in",
+   "n_queries": 498,
+   "n_instances": 790,
+   "entries": [
+    {
+     "task": "patenteb_retrieval_in",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "patenteb_problem2full": {
+   "group": "patenteb",
+   "label": "patenteb problem\u2192full",
+   "n_queries": 500,
+   "n_instances": 500,
+   "entries": [
+    {
+     "task": "patenteb_problem2full",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "patenteb_problem2solution": {
+   "group": "patenteb",
+   "label": "patenteb problem\u2192solution",
+   "n_queries": 500,
+   "n_instances": 500,
+   "entries": [
+    {
+     "task": "patenteb_problem2solution",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "patenteb_title2full": {
+   "group": "patenteb",
+   "label": "patenteb title\u2192full",
+   "n_queries": 500,
+   "n_instances": 573,
+   "entries": [
+    {
+     "task": "patenteb_title2full",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "adhteb": {
+   "group": "science",
+   "label": "adhteb (4 cohorts)",
+   "n_queries": 215,
+   "n_instances": 215,
+   "entries": [
+    {
+     "task": "adhteb_adni",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    },
+    {
+     "task": "adhteb_amed",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    },
+    {
+     "task": "adhteb_epad",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    },
+    {
+     "task": "adhteb_nacc",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "abstractive_descriptions": {
+   "group": "trained",
+   "label": "abstractive",
+   "n_queries": 500,
+   "n_instances": 3004,
+   "entries": [
+    {
+     "task": "abstractive_descriptions",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "citations_mix5_test_in": {
+   "group": "trained",
+   "label": "citations test in",
+   "n_queries": 249,
+   "n_instances": 3624,
+   "entries": [
+    {
+     "task": "citations_mix5_test_in",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "citations_mix5_test_out": {
+   "group": "trained",
+   "label": "citations test out",
+   "n_queries": 249,
+   "n_instances": 3715,
+   "entries": [
+    {
+     "task": "citations_mix5_test_out",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "patent_citations_mix5_test_in": {
+   "group": "trained",
+   "label": "patent cit. test in",
+   "n_queries": 250,
+   "n_instances": 3808,
+   "entries": [
+    {
+     "task": "patent_citations_mix5_test_in",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "patent_citations_mix5_test_out": {
+   "group": "trained",
+   "label": "patent cit. test out",
+   "n_queries": 246,
+   "n_instances": 2252,
+   "entries": [
+    {
+     "task": "patent_citations_mix5_test_out",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "paper": {
+   "group": "trained",
+   "label": "paper",
+   "n_queries": 477,
+   "n_instances": 7519,
+   "entries": [
+    {
+     "task": "paper",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "quote": {
+   "group": "trained",
+   "label": "quote",
+   "n_queries": 487,
+   "n_instances": 7528,
+   "entries": [
+    {
+     "task": "quote",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "statement": {
+   "group": "trained",
+   "label": "statement",
+   "n_queries": 499,
+   "n_instances": 7982,
+   "entries": [
+    {
+     "task": "statement",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "search_test_in": {
+   "group": "trained",
+   "label": "search test in",
+   "n_queries": 249,
+   "n_instances": 511,
+   "entries": [
+    {
+     "task": "search_test_in",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "search_test_out": {
+   "group": "trained",
+   "label": "search test out",
+   "n_queries": 248,
+   "n_instances": 571,
+   "entries": [
+    {
+     "task": "search_test_out",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "mdcr": {
+   "group": "heldout",
+   "label": "mdcr",
+   "n_queries": 493,
+   "n_instances": 927,
+   "entries": [
+    {
+     "task": "mdcr",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "cure": {
+   "group": "heldout",
+   "label": "cure",
+   "n_queries": 200,
+   "n_instances": 6782,
+   "entries": [
+    {
+     "task": "cure",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "healthver": {
+   "group": "heldout",
+   "label": "healthver",
+   "n_queries": 181,
+   "n_instances": 1100,
+   "entries": [
+    {
+     "task": "healthver",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "bioasq_synergy_paper": {
+   "group": "heldout",
+   "label": "bioasq synergy paper",
+   "n_queries": 386,
+   "n_instances": 9260,
+   "entries": [
+    {
+     "task": "bioasq_synergy_paper",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "mesh_filtered_test_in": {
+   "group": "heldout",
+   "label": "mesh test in",
+   "n_queries": 247,
+   "n_instances": 2353,
+   "entries": [
+    {
+     "task": "mesh_filtered_test_in",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "mesh_filtered_test_out": {
+   "group": "heldout",
+   "label": "mesh test out",
+   "n_queries": 248,
+   "n_instances": 2435,
+   "entries": [
+    {
+     "task": "mesh_filtered_test_out",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "patentmatch": {
+   "group": "trained",
+   "label": "patentmatch",
+   "n_queries": 420,
+   "n_instances": 5567,
+   "entries": [
+    {
+     "task": "patentmatch",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "mir": {
+   "group": "heldout",
+   "label": "mir",
+   "n_queries": 221,
+   "n_instances": 221,
+   "entries": [
+    {
+     "task": "mir",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "qasper_evidence_reranking": {
+   "group": "trained",
+   "label": "qasper",
+   "n_queries": 500,
+   "n_instances": 824,
+   "entries": [
+    {
+     "task": "qasper_evidence_reranking",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "belb_entity_linking": {
+   "group": "trained",
+   "label": "belb",
+   "n_queries": 486,
+   "n_instances": 486,
+   "entries": [
+    {
+     "task": "belb_entity_linking",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "bioasq_task_b_answer": {
+   "group": "heldout",
+   "label": "bioasq answer",
+   "n_queries": 250,
+   "n_instances": 6154,
+   "entries": [
+    {
+     "task": "bioasq_task_b_answer",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "bioasq_synergy_snippet": {
+   "group": "heldout",
+   "label": "bioasq synergy snippet",
+   "n_queries": 385,
+   "n_instances": 11820,
+   "entries": [
+    {
+     "task": "bioasq_synergy_snippet",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "quote_long_context": {
+   "group": "trained",
+   "label": "quote long context (whole papers)",
+   "n_queries": 487,
+   "n_instances": 7528,
+   "entries": [
+    {
+     "task": "quote_long_context",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q_long_context"
+    }
+   ]
+  },
+  "s2and_v2": {
+   "group": "trained",
+   "label": "s2and author profiles (v2)",
+   "n_queries": 2439,
+   "n_instances": 9114,
+   "entries": [
+    {
+     "task": "s2and_author_disambiguation_v2",
+     "variant": "test"
+    }
+   ]
+  },
+  "patrepeval_patent_cite": {
+   "group": "patrepeval",
+   "label": "PatRepEval patent cite (patent\u2192patent)",
+   "n_queries": 496,
+   "n_instances": 4273,
+   "entries": [
+    {
+     "task": "patrepeval_patent_cite",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "patrepeval_patent_paper_citation": {
+   "group": "patrepeval",
+   "label": "PatRepEval patent\u2192paper citation",
+   "n_queries": 478,
+   "n_instances": 6180,
+   "entries": [
+    {
+     "task": "patrepeval_patent_paper_citation",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "patrepeval_paper_patent_retrieval": {
+   "group": "patrepeval",
+   "label": "PatRepEval paper\u2192patent retrieval",
+   "n_queries": 450,
+   "n_instances": 3041,
+   "entries": [
+    {
+     "task": "patrepeval_paper_patent_retrieval",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "patrepeval_ppp_paper_patent": {
+   "group": "patrepeval",
+   "label": "PatRepEval PPP paper\u2192patent",
+   "n_queries": 500,
+   "n_instances": 732,
+   "entries": [
+    {
+     "task": "patrepeval_ppp_paper_patent",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "patrepeval_pqr_patent_paper": {
+   "group": "patrepeval",
+   "label": "PatRepEval PQR patent\u2192paper",
+   "n_queries": 434,
+   "n_instances": 15533,
+   "entries": [
+    {
+     "task": "patrepeval_pqr_patent_paper",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "patrepeval_pqr_paper_patent": {
+   "group": "patrepeval",
+   "label": "PatRepEval PQR paper\u2192patent",
+   "n_queries": 378,
+   "n_instances": 1260,
+   "entries": [
+    {
+     "task": "patrepeval_pqr_paper_patent",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "patrepeval_same_inventor": {
+   "group": "patrepeval",
+   "label": "PatRepEval same inventor (patent\u2192patent)",
+   "n_queries": 452,
+   "n_instances": 6304,
+   "entries": [
+    {
+     "task": "patrepeval_same_inventor",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "patrepeval_same_initial_assignee": {
+   "group": "patrepeval",
+   "label": "PatRepEval same initial assignee (patent\u2192patent)",
+   "n_queries": 486,
+   "n_instances": 8639,
+   "entries": [
+    {
+     "task": "patrepeval_same_initial_assignee",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "patrepeval_patent_cocite": {
+   "group": "patrepeval",
+   "label": "PatRepEval patent co-citation (patent\u2192patent)",
+   "n_queries": 491,
+   "n_instances": 17422,
+   "entries": [
+    {
+     "task": "patrepeval_patent_cocite",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "patrepeval_papers_cocite": {
+   "group": "patrepeval",
+   "label": "PatRepEval paper co-citation (paper\u2192paper)",
+   "n_queries": 447,
+   "n_instances": 4633,
+   "entries": [
+    {
+     "task": "patrepeval_papers_cocite",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "patrepeval_assignee_patent_match": {
+   "group": "patrepeval",
+   "label": "PatRepEval Assignee Patent Match (assignee\u2192patent)",
+   "n_queries": 495,
+   "n_instances": 5609,
+   "entries": [
+    {
+     "task": "patrepeval_assignee_patent_match",
+     "variant": "gpt_sol_6_1_labels_cached_test_500q"
+    }
+   ]
+  },
+  "lq_quote_test": {
+   "group": "trained",
+   "label": "long-query quote",
+   "n_queries": 426,
+   "n_instances": 4972,
+   "entries": [
+    {
+     "task": "lq_quote_test",
+     "variant": "pf_required_criteria_appended_v3_gpt_labels_500q"
+    }
+   ]
+  },
+  "lq_paper_test": {
+   "group": "trained",
+   "label": "long-query paper",
+   "n_queries": 240,
+   "n_instances": 1459,
+   "entries": [
+    {
+     "task": "lq_paper_test",
+     "variant": "pf_required_criteria_appended_v3_gpt_labels_500q"
+    }
+   ]
+  }
+ }
+}

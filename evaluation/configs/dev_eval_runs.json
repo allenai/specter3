@@ -1,0 +1,349 @@
+{
+ "_about": "How each development column on the results page was scored: the hr_worker.sh / hr_eval.py command and HR_* settings (HR_PROMPT_MAP / HR_DOC_PROMPT / HR_FMT / HR_SETS) read from its Beaker job spec in /weka/aps/specter3/ladder/beaker. Parts (-a/-b) split the 28 sets across jobs. Column suffixes: -index = one stored vector per paper, -st = prompts on symmetric queries too.",
+ "columns": {
+  "ladder-L1-s250": {
+   "note": "default format (task prompt on asymmetric queries, nothing on symmetric inputs or documents): hr_eval.py <column> <run dir>/checkpoint-<step>, run by the ladder chains (ranking_dev/auto_hr*.sh, local_chain.sh, matched_chain.sh)"
+  },
+  "ladder-L2-s1000": {
+   "note": "default format (task prompt on asymmetric queries, nothing on symmetric inputs or documents): hr_eval.py <column> <run dir>/checkpoint-<step>, run by the ladder chains (ranking_dev/auto_hr*.sh, local_chain.sh, matched_chain.sh)"
+  },
+  "ladder-newL3-s1250": {
+   "note": "default format (task prompt on asymmetric queries, nothing on symmetric inputs or documents): hr_eval.py <column> <run dir>/checkpoint-<step>, run by the ladder chains (ranking_dev/auto_hr*.sh, local_chain.sh, matched_chain.sh)"
+  },
+  "ladder-newL6-s1750": {
+   "note": "default format (task prompt on asymmetric queries, nothing on symmetric inputs or documents): hr_eval.py <column> <run dir>/checkpoint-<step>, run by the ladder chains (ranking_dev/auto_hr*.sh, local_chain.sh, matched_chain.sh)"
+  },
+  "ladder-newL7-s1841": {
+   "note": "default format (task prompt on asymmetric queries, nothing on symmetric inputs or documents): hr_eval.py <column> <run dir>/checkpoint-<step>, run by the ladder chains (ranking_dev/auto_hr*.sh, local_chain.sh, matched_chain.sh)"
+  },
+  "ladder-newL7r3t-s1500": {
+   "note": "default format (task prompt on asymmetric queries, nothing on symmetric inputs or documents): hr_eval.py <column> <run dir>/checkpoint-<step>, run by the ladder chains (ranking_dev/auto_hr*.sh, local_chain.sh, matched_chain.sh)"
+  },
+  "ladder-newL7r3t-mrl270-s1756": {
+   "beaker_specs": {
+    "": {
+     "command": "hr_worker.sh ladder-newL7r3t-mrl270-s1756 /weka/aps/specter3/ladder/runs/ladder_newL7r3t_mrl_270m/checkpoint-1756",
+     "env": {}
+    }
+   }
+  },
+  "ladder-newL7r3t-mrl06-s1756": {
+   "beaker_specs": {
+    "": {
+     "command": "hr_worker.sh ladder-newL7r3t-mrl06-s1756 /weka/aps/specter3/ladder/runs/ladder_newL7r3t_mrl/checkpoint-1756",
+     "env": {}
+    }
+   }
+  },
+  "ladder-newL7r3t-mrl4b-s1756": {
+   "beaker_specs": {
+    "": {
+     "command": "hr_worker.sh ladder-newL7r3t-mrl4b-s1756 /weka/aps/specter3/ladder/runs/ladder_newL7r3t_mrl_4b/checkpoint-1756",
+     "env": {}
+    }
+   }
+  },
+  "ladder-final-s1500": {
+   "beaker_specs": {
+    "": {
+     "command": "hr_worker.sh ladder-final-s1500 /weka/aps/specter3/ladder/runs/ladder_final/checkpoint-1500",
+     "env": {}
+    }
+   }
+  },
+  "ladder-final-s1853": {
+   "beaker_specs": {
+    "": {
+     "command": "hr_worker.sh ladder-final-s1853 /weka/aps/specter3/ladder/runs/ladder_final/checkpoint-1853",
+     "env": {}
+    }
+   }
+  },
+  "ladder-newL4-s1250": {
+   "note": "default format (task prompt on asymmetric queries, nothing on symmetric inputs or documents): hr_eval.py <column> <run dir>/checkpoint-<step>, run by the ladder chains (ranking_dev/auto_hr*.sh, local_chain.sh, matched_chain.sh)"
+  },
+  "ladder-L3-s1500": {
+   "note": "default format (task prompt on asymmetric queries, nothing on symmetric inputs or documents): hr_eval.py <column> <run dir>/checkpoint-<step>, run by the ladder chains (ranking_dev/auto_hr*.sh, local_chain.sh, matched_chain.sh)"
+  },
+  "ladder-newL5-s1500": {
+   "note": "default format (task prompt on asymmetric queries, nothing on symmetric inputs or documents): hr_eval.py <column> <run dir>/checkpoint-<step>, run by the ladder chains (ranking_dev/auto_hr*.sh, local_chain.sh, matched_chain.sh)"
+  },
+  "ladder-newL8-s1500": {
+   "beaker_specs": {
+    "-a": {
+     "command": "hr_worker.sh ladder-newL8-s1500 /weka/aps/specter3/ladder/runs/ladder_newL8/checkpoint-1500",
+     "env": {
+      "HR_SETS": "abstractive_descriptions,belb_entity_linking,bioasq_synergy_paper,bioasq_synergy_snippet,bioasq_task_b_answer,citations_mix5_dev_in,citations_mix5_dev_out,cure,gsrm,healthver,mdcr,mesh_filtered_dev_in,lq_quote,lq_paper"
+     }
+    },
+    "-b": {
+     "command": "hr_worker.sh ladder-newL8-s1500 /weka/aps/specter3/ladder/runs/ladder_newL8/checkpoint-1500",
+     "env": {
+      "HR_SETS": "mesh_filtered_dev_out,mir,paper,patent_citations_mix5_dev_in,patent_citations_mix5_dev_out,patentmatch,qasper_evidence_reranking,quote,scifact,search_dev_in,search_dev_out,statement,s2and_author_disambiguation_v2"
+     }
+    },
+    "-lc": {
+     "command": "hr_worker.sh ladder-newL8-s1500 /weka/aps/specter3/ladder/runs/ladder_newL8/checkpoint-1500",
+     "env": {
+      "HR_SETS": "quote_long_context"
+     }
+    }
+   }
+  },
+  "ladder-newL8-noAbs-s1500": {
+   "beaker_specs": {
+    "-a": {
+     "command": "hr_worker.sh ladder-newL8-noAbs-s1500 /weka/aps/specter3/ladder/runs/ladder_newL8_noAbs/checkpoint-1500",
+     "env": {
+      "HR_SETS": "abstractive_descriptions,belb_entity_linking,bioasq_synergy_paper,bioasq_synergy_snippet,bioasq_task_b_answer,citations_mix5_dev_in,citations_mix5_dev_out,cure,gsrm,healthver,mdcr,mesh_filtered_dev_in,lq_quote,lq_paper"
+     }
+    },
+    "-b": {
+     "command": "hr_worker.sh ladder-newL8-noAbs-s1500 /weka/aps/specter3/ladder/runs/ladder_newL8_noAbs/checkpoint-1500",
+     "env": {
+      "HR_SETS": "mesh_filtered_dev_out,mir,paper,patent_citations_mix5_dev_in,patent_citations_mix5_dev_out,patentmatch,qasper_evidence_reranking,quote,scifact,search_dev_in,search_dev_out,statement,s2and_author_disambiguation_v2"
+     }
+    }
+   }
+  },
+  "ladder-newL7r3t-noprompt-s1756": {
+   "beaker_specs": {
+    "": {
+     "command": "hr_worker.sh ladder-newL7r3t-noprompt-s1756 /weka/aps/specter3/ladder/runs/ladder_newL7r3t_noprompt/checkpoint-1756",
+     "env": {
+      "HR_PROMPT_MAP": "/root/specterv3_development/scratch/finalpage/noprompt_map.json"
+     }
+    }
+   }
+  },
+  "pg_one-s1500": {
+   "beaker_specs": {
+    "-a": {
+     "command": "hr_worker.sh pg_one-s1500 /weka/aps/specter3/ladder/runs/pg_one/checkpoint-1500",
+     "env": {
+      "HR_SETS": "abstractive_descriptions,belb_entity_linking,bioasq_synergy_paper,bioasq_synergy_snippet,bioasq_task_b_answer,citations_mix5_dev_in,citations_mix5_dev_out,cure,gsrm,healthver,mdcr,mesh_filtered_dev_in,lq_quote,lq_paper",
+      "HR_PROMPT_MAP": "/root/specterv3_development/scratch/promptgroup/prompts_pg_one.json"
+     }
+    },
+    "-b": {
+     "command": "hr_worker.sh pg_one-s1500 /weka/aps/specter3/ladder/runs/pg_one/checkpoint-1500",
+     "env": {
+      "HR_SETS": "mesh_filtered_dev_out,mir,paper,patent_citations_mix5_dev_in,patent_citations_mix5_dev_out,patentmatch,qasper_evidence_reranking,quote,scifact,search_dev_in,search_dev_out,statement,s2and_author_disambiguation_v2",
+      "HR_PROMPT_MAP": "/root/specterv3_development/scratch/promptgroup/prompts_pg_one.json"
+     }
+    }
+   }
+  },
+  "pg_group-s1500": {
+   "beaker_specs": {
+    "-a": {
+     "command": "hr_worker.sh pg_group-s1500 /weka/aps/specter3/ladder/runs/pg_group/checkpoint-1500",
+     "env": {
+      "HR_SETS": "abstractive_descriptions,belb_entity_linking,bioasq_synergy_paper,bioasq_synergy_snippet,bioasq_task_b_answer,citations_mix5_dev_in,citations_mix5_dev_out,cure,gsrm,healthver,mdcr,mesh_filtered_dev_in,lq_quote,lq_paper",
+      "HR_PROMPT_MAP": "/root/specterv3_development/scratch/promptgroup/prompts_pg_group.json"
+     }
+    },
+    "-b": {
+     "command": "hr_worker.sh pg_group-s1500 /weka/aps/specter3/ladder/runs/pg_group/checkpoint-1500",
+     "env": {
+      "HR_SETS": "mesh_filtered_dev_out,mir,paper,patent_citations_mix5_dev_in,patent_citations_mix5_dev_out,patentmatch,qasper_evidence_reranking,quote,scifact,search_dev_in,search_dev_out,statement,s2and_author_disambiguation_v2",
+      "HR_PROMPT_MAP": "/root/specterv3_development/scratch/promptgroup/prompts_pg_group.json"
+     }
+    }
+   }
+  },
+  "ladder-newL7r3t-intent-s1250": {
+   "beaker_specs": {
+    "": {
+     "command": "hr_worker.sh ladder-newL7r3t-intent-s1250 /weka/aps/specter3/ladder/runs/ladder_newL7r3t_intent/checkpoint-1250",
+     "env": {
+      "HR_PROMPT_MAP": "/root/specterv3_development/scratch/finalpage/intent_map.json"
+     }
+    }
+   }
+  },
+  "ladder-newL7r3tp-s1250": {
+   "note": "two vectors per paper: HR_FMT=st (prompts on the symmetric queries too), 4 local GPUs with HR_SETS split (/weka/aps/specter3/ladder/beaker/eval_newL7r3tp_local.sh): hr_eval.py ladder-newL7r3tp-s1250 <run>/checkpoint-1250"
+  },
+  "ladder-newL7r3tp-s1250-index": {
+   "note": "one vector per paper: composite of ladder-newL7r3tp-s1250 on the asymmetric sets (identical inputs in both formats) and ladder-newL7r3tp-s1250-xnone on the 10 symmetric sets (scored WITHOUT prompts: ranking_dev/prompt_runs/xfmt_eval.sh); per-row results copied into ladder-newL7r3tp-s1250-index files (config_arg 'composite:...')"
+  },
+  "pf_docsym-s1500": {
+   "beaker_specs": {
+    "-a": {
+     "command": "hr_worker.sh pf_docsym-s1500 /weka/aps/specter3/ladder/runs/pf_docsym/checkpoint-1500",
+     "env": {
+      "HR_DOC_PROMPT": "Document: ",
+      "HR_SETS": "abstractive_descriptions,belb_entity_linking,bioasq_synergy_paper,bioasq_synergy_snippet,bioasq_task_b_answer,citations_mix5_dev_in,citations_mix5_dev_out,cure,gsrm,healthver,mdcr,mesh_filtered_dev_in,lq_quote,lq_paper"
+     }
+    },
+    "-b": {
+     "command": "hr_worker.sh pf_docsym-s1500 /weka/aps/specter3/ladder/runs/pf_docsym/checkpoint-1500",
+     "env": {
+      "HR_DOC_PROMPT": "Document: ",
+      "HR_SETS": "mesh_filtered_dev_out,mir,paper,patent_citations_mix5_dev_in,patent_citations_mix5_dev_out,patentmatch,qasper_evidence_reranking,quote,scifact,search_dev_in,search_dev_out,statement,s2and_author_disambiguation_v2"
+     }
+    }
+   }
+  },
+  "pf_sacos-s1500": {
+   "beaker_specs": {
+    "": {
+     "command": "hr_worker.sh pf_sacos-s1500 /weka/aps/specter3/ladder/runs/pf_sacos/checkpoint-1500",
+     "env": {}
+    }
+   }
+  },
+  "pf_sance-s1500": {
+   "beaker_specs": {
+    "": {
+     "command": "hr_worker.sh pf_sance-s1500 /weka/aps/specter3/ladder/runs/pf_sance/checkpoint-1500",
+     "env": {}
+    }
+   }
+  },
+  "pf_dpsacos-s1500": {
+   "beaker_specs": {
+    "": {
+     "command": "hr_worker.sh pf_dpsacos-s1500 /weka/aps/specter3/ladder/runs/pf_dpsacos/checkpoint-1500",
+     "env": {
+      "HR_DOC_PROMPT": "Document: "
+     }
+    }
+   }
+  },
+  "pf_mix50-s1500": {
+   "beaker_specs": {
+    "-a": {
+     "command": "hr_worker.sh pf_mix50-s1500 /weka/aps/specter3/ladder/runs/pf_mix50/checkpoint-1500",
+     "env": {
+      "HR_SETS": "abstractive_descriptions,belb_entity_linking,bioasq_synergy_paper,bioasq_synergy_snippet,bioasq_task_b_answer,citations_mix5_dev_in,citations_mix5_dev_out,cure,gsrm,healthver,mdcr,mesh_filtered_dev_in,lq_quote,lq_paper"
+     }
+    },
+    "-a2": {
+     "command": "hr_worker.sh pf_mix50-s1500 /weka/aps/specter3/ladder/runs/pf_mix50/checkpoint-1500",
+     "env": {
+      "HR_SETS": "abstractive_descriptions,belb_entity_linking,bioasq_synergy_paper,bioasq_synergy_snippet,bioasq_task_b_answer,citations_mix5_dev_in,citations_mix5_dev_out,cure,gsrm,healthver,mdcr,mesh_filtered_dev_in,lq_quote,lq_paper"
+     }
+    },
+    "-b": {
+     "command": "hr_worker.sh pf_mix50-s1500 /weka/aps/specter3/ladder/runs/pf_mix50/checkpoint-1500",
+     "env": {
+      "HR_SETS": "mesh_filtered_dev_out,mir,paper,patent_citations_mix5_dev_in,patent_citations_mix5_dev_out,patentmatch,qasper_evidence_reranking,quote,scifact,search_dev_in,search_dev_out,statement,s2and_author_disambiguation_v2"
+     }
+    },
+    "-b2": {
+     "command": "hr_worker.sh pf_mix50-s1500 /weka/aps/specter3/ladder/runs/pf_mix50/checkpoint-1500",
+     "env": {
+      "HR_SETS": "mesh_filtered_dev_out,mir,paper,patent_citations_mix5_dev_in,patent_citations_mix5_dev_out,patentmatch,qasper_evidence_reranking,quote,scifact,search_dev_in,search_dev_out,statement,s2and_author_disambiguation_v2"
+     }
+    },
+    "-st": {
+     "command": "hr_worker.sh pf_mix50-s1500-st /weka/aps/specter3/ladder/runs/pf_mix50/checkpoint-1500",
+     "env": {
+      "HR_FMT": "st",
+      "HR_SETS": "citations_mix5_dev_in,citations_mix5_dev_out,patent_citations_mix5_dev_in,patent_citations_mix5_dev_out,statement,mdcr,mesh_filtered_dev_in,mesh_filtered_dev_out,gsrm,s2and_author_disambiguation_v2"
+     }
+    }
+   }
+  },
+  "b5kd-cap5-s20": {
+   "beaker_specs": {
+    "-ho": {
+     "command": "hr_worker.sh b5kd-cap5-s20 /weka/aps/specter3/ladder/runs/b5kd_cap5_on_L7r3t/checkpoint-20",
+     "env": {
+      "HR_SETS": "bioasq_synergy_paper,bioasq_synergy_snippet,bioasq_task_b_answer,cure,gsrm,healthver,mdcr,mesh_filtered_dev_in,mesh_filtered_dev_out,mir,scifact"
+     }
+    }
+   }
+  },
+  "b5-s50": {
+   "beaker_specs": {
+    "": {
+     "command": "hr_worker.sh b5-s50 /weka/aps/specter3/ladder/runs/b5_gpt500q_on_L7r3t/checkpoint-50",
+     "env": {}
+    }
+   }
+  },
+  "b5kd-s50": {
+   "beaker_specs": {
+    "": {
+     "command": "hr_worker.sh b5kd-s50 /weka/aps/specter3/ladder/runs/b5kd_gpt500q_on_L7r3t/checkpoint-50",
+     "env": {}
+    }
+   }
+  },
+  "ladder-newL7r3t-mrl-gor-s1000": {
+   "beaker_specs": {
+    "": {
+     "command": "hr_worker.sh ladder-newL7r3t-mrl-gor-s1000 /weka/aps/specter3/ladder/runs/ladder_newL7r3t_mrl_gor/checkpoint-1000",
+     "env": {}
+    }
+   }
+  },
+  "ladder-newL7r3t-mrl-quarto-s1000": {
+   "beaker_specs": {
+    "": {
+     "command": "hr_worker.sh ladder-newL7r3t-mrl-quarto-s1000 /weka/aps/specter3/ladder/runs/ladder_newL7r3t_mrl_quarto/checkpoint-1000",
+     "env": {}
+    }
+   }
+  },
+  "ladder-newL7r3t-mrl-bq-s1000": {
+   "beaker_specs": {
+    "": {
+     "command": "hr_worker.sh ladder-newL7r3t-mrl-bq-s1000 /weka/aps/specter3/ladder/runs/ladder_newL7r3t_mrl_bq/checkpoint-1000",
+     "env": {}
+    }
+   }
+  },
+  "ladder-newL7r3t-lora-s1500": {
+   "beaker_specs": {
+    "": {
+     "command": "hr_worker.sh ladder-newL7r3t-lora-s1500 /weka/aps/specter3/ladder/runs/ladder_newL7r3t_lora/checkpoint-1500-merged",
+     "env": {}
+    }
+   }
+  },
+  "ladder-newL7r3t-edmse-s1250": {
+   "beaker_specs": {
+    "": {
+     "command": "hr_worker.sh ladder-newL7r3t-edmse-s1250 /weka/aps/specter3/ladder/runs/ladder_newL7r3t_edmse/checkpoint-1250",
+     "env": {}
+    }
+   }
+  },
+  "ladder-newL7r3t-edjina-s1500": {
+   "beaker_specs": {
+    "": {
+     "command": "hr_worker.sh ladder-newL7r3t-edjina-s1500 /weka/aps/specter3/ladder/runs/ladder_newL7r3t_edjina/checkpoint-1500",
+     "env": {}
+    }
+   }
+  },
+  "ladder-newL7r3t-compat-s500": {
+   "beaker_specs": {
+    "": {
+     "command": "hr_worker.sh ladder-newL7r3t-compat-s500 /weka/aps/specter3/ladder/runs/ladder_newL7r3t_compat/checkpoint-500",
+     "env": {}
+    }
+   }
+  },
+  "ladder-newL7r3t-noAbs-s1250": {
+   "beaker_specs": {
+    "": {
+     "command": "hr_worker.sh ladder-newL7r3t-noAbs-s1250 /weka/aps/specter3/ladder/runs/ladder_newL7r3t_noAbs/checkpoint-1250",
+     "env": {}
+    }
+   }
+  },
+  "ladder-newL7r3t-teacherbest-s1756": {
+   "beaker_specs": {
+    "": {
+     "command": "hr_worker.sh ladder-newL7r3t-teacherbest-s1756 /weka/aps/specter3/ladder/runs/ladder_newL7r3t_teacherbest/checkpoint-1756",
+     "env": {}
+    }
+   }
+  }
+ }
+}

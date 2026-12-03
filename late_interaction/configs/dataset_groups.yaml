@@ -1,0 +1,46 @@
+
+source_groups: [dev_full, dev_full_1k]
+
+data_overrides:
+  - data.default_eval_num_positives=null
+
+query_length:
+  triplet: 512       # long anchors: title+abstract, patent claims, proposals, entity-in-context
+  asymmetric: native # short queries -> passages/papers
+
+task_shape_to_group:
+  triplet: triplet
+  pairwise: asymmetric
+
+group_overrides:
+  qasper_evidence_reranking: triplet
+
+family_to_group:
+  mesh: triplet
+  mdcr: triplet
+  mir: triplet
+  belb_entity_linking: triplet
+  bioasq_task_b_answer: asymmetric
+  bioasq_synergy_paper: asymmetric
+  bioasq_synergy_snippet: asymmetric
+  cure: asymmetric
+  healthver: asymmetric
+  scifact: asymmetric
+  claim_evidence: asymmetric
+  gsrm: triplet
+  s2and_author_disambiguation: triplet
+  lq_quote: asymmetric
+  lq_paper: asymmetric
+  quote_long_context: asymmetric
+
+ignore_groups: [dev_full, dev_core, dev_full_1k]
+
+exclude_families: []
+exclude_datasets: [quote_unfiltered_dev]
+
+extra_tags:
+  quote:
+    - name: no_abstraction_span_in_any_positive
+      uri: s3://ai2-s2-analytics/danyh/data_share/specter_task_dataset_tags/internal_quote/no_abstraction_span_in_any_positive/v3
+      column: tag_value
+      include: no_abstraction_span_in_any_positive

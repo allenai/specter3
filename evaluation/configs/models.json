@@ -1,0 +1,137 @@
+{
+ "_about": "Every model column of the report tables: label, size, kind, and the script whose registry defines how it is loaded and prompted.",
+ "models": {
+  "zerank-2": {
+   "label": "zerank-2",
+   "size": "4B",
+   "kind": "reranker",
+   "loader": "scripts/common/devfull/models.py (zeroentropy/zerank-2, cross-encoder)"
+  },
+  "pplx-decider-27b-v0": {
+   "label": "pplx-decider",
+   "size": "27B",
+   "kind": "reranker",
+   "loader": "scripts/rerankers/decider_eval.py (pplx-decider-v1.2 27B; dev decider500.py, test dec_t500v95.py, long-query decider_lq*.py)"
+  },
+  "zr-dec-ens": {
+   "label": "zerank-2 + pplx-decider ensemble",
+   "size": "4B+27B",
+   "kind": "reranker",
+   "loader": "per-instance z-scored sum of zerank-2 and pplx-decider: scripts/rerankers/ens500.py (dev), ens_t500v95.py (test), ens_lq*.py"
+  },
+  "pplx-decider-flash-v0": {
+   "label": "pplx-decider-flash",
+   "size": "4B",
+   "kind": "reranker",
+   "loader": "scripts/rerankers/decider_eval.py (pplx-decider-flash-v1.2 4B; dev decider_flash500.py, test dec_t500v95_flash.py)"
+  },
+  "octen-4b": {
+   "label": "Octen-Embedding-4B",
+   "size": "4B",
+   "kind": "embedder",
+   "loader": "scripts/ranking_dev/octen.py (Octen/Octen-Embedding-4B registration)"
+  },
+  "qwen3-emb-4b": {
+   "label": "Qwen3-Embedding-4B",
+   "size": "4B",
+   "kind": "embedder",
+   "loader": "scripts/common/devfull/models.py (Qwen/Qwen3-Embedding-4B)"
+  },
+  "harrier-0.6b": {
+   "label": "harrier-oss-v1-0.6b",
+   "size": "0.6B",
+   "kind": "embedder",
+   "loader": "scripts/common/devfull/models.py (microsoft/harrier-oss-v1-0.6b)"
+  },
+  "qwen3-emb-0.6b": {
+   "label": "Qwen3-Embedding-0.6B",
+   "size": "0.6B",
+   "kind": "embedder",
+   "loader": "scripts/common/devfull/models.py (Qwen/Qwen3-Embedding-0.6B)"
+  },
+  "octen-0.6b": {
+   "label": "Octen-Embedding-0.6B",
+   "size": "0.6B",
+   "kind": "embedder",
+   "loader": "scripts/ranking_dev/octen.py (Octen/Octen-Embedding-0.6B)"
+  },
+  "harrier-270m": {
+   "label": "harrier-oss-v1-270m",
+   "size": "270M",
+   "kind": "embedder",
+   "loader": "scripts/common/devfull/models.py (microsoft/harrier-oss-v1-270m; Gemma-3: eager attention hook required)"
+  },
+  "specter2-prx-l2": {
+   "label": "SPECTER2-PRX",
+   "size": "110M",
+   "kind": "embedder",
+   "loader": "scripts/common/devfull/models.py (allenai/specter2 + proximity adapter)"
+  },
+  "specter2-prx-qry-l2": {
+   "label": "SPECTER2-qry",
+   "size": "110M",
+   "kind": "embedder",
+   "loader": "scripts/common/devfull/models.py (allenai/specter2, adhoc-query adapter for queries)"
+  },
+  "scincl-l2": {
+   "label": "SciNCL",
+   "size": "110M",
+   "kind": "embedder",
+   "loader": "scripts/ranking_dev/octen.py (malteos/scincl)"
+  },
+  "scitbert-ci": {
+   "label": "SciTBERT-2025-CI",
+   "size": "149M",
+   "kind": "embedder",
+   "loader": "scripts/ranking_dev/octen.py (gebhart/scitbert-2025-ci)"
+  },
+  "mxbai-large": {
+   "label": "mxbai-embed-large-v1 (S2 production)",
+   "size": "335M",
+   "kind": "embedder",
+   "loader": "scripts/ranking_test/baselines_mxbai/mxbai_reg.py (mixedbread-ai/mxbai-embed-large-v1)"
+  },
+  "paecter": {
+   "label": "PaECTER",
+   "size": "344M",
+   "kind": "embedder",
+   "loader": "scripts/ranking_test/patent_models.py (mpi-inno-comp/paecter)"
+  },
+  "patembed-large-allprompt": {
+   "label": "patembed-large (prompts)",
+   "size": "344M",
+   "kind": "embedder",
+   "loader": "scripts/ranking_test/patent_models.py (patembed-large, PatenTEB prompts on every set)"
+  },
+  "patembed-large-noprompt": {
+   "label": "patembed-large no-prompt",
+   "size": "344M",
+   "kind": "embedder",
+   "loader": "scripts/ranking_test/patent_models.py (patembed-large, no prompts)"
+  },
+  "denseon": {
+   "label": "DenseOn",
+   "size": "149M",
+   "kind": "embedder",
+   "loader": "scripts/ranking_test/baselines_denseon/small_reg.py (lightonai/DenseOn)"
+  },
+  "ladder-newL7r3t-mrl270-s1756": {
+   "label": "SPECTER3-small",
+   "size": "270M",
+   "kind": "ours (released)",
+   "loader": "ours: test scripts/ranking_test/test_eval_ckpt.py, dev scripts/ranking_dev/hr_eval.py; checkpoint in configs/checkpoints.json"
+  },
+  "ladder-newL7r3t-mrl06-s1756": {
+   "label": "SPECTER3-base",
+   "size": "0.6B",
+   "kind": "ours (released)",
+   "loader": "ours: test scripts/ranking_test/test_eval_ckpt.py, dev scripts/ranking_dev/hr_eval.py; checkpoint in configs/checkpoints.json"
+  },
+  "ladder-newL7r3t-mrl4b-s1756": {
+   "label": "SPECTER3-large",
+   "size": "4B",
+   "kind": "ours (released)",
+   "loader": "ours: test scripts/ranking_test/test_eval_ckpt.py, dev scripts/ranking_dev/hr_eval.py; checkpoint in configs/checkpoints.json"
+  }
+ }
+}

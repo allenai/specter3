@@ -1,0 +1,135 @@
+data:
+  default_eval_max_anchors: null
+  default_eval_max_negatives: null
+  default_eval_num_positives: 1
+  default_max_anchors: null
+  default_num_negatives: 10
+  default_num_positives: 1
+  local_cache_dir: /weka/shriya/specter3/data
+  multi_dataset_sampler: proportional_rank_synced
+  datasets:
+  - name: abstractive_descriptions_train
+    path: s3://ai2-s2-analytics/danyh/specter_v3_filter_queue/output/abstractive_descriptions/v5
+    split: train
+    longform: false
+    num_positives: all
+    num_negatives: 10
+    prompt: Given a query that uses an abstractive description or high level group term, find passages from scientific papers that answer the query and match any concrete entity of the group.
+    dataset_setting: abstractive_descriptions
+    row_selection_path: /weka/aps/specter3/ladder/sel/abstractive_descriptions_n100000_R10r3t.parquet
+  - name: citations_mix5_train
+    path: /weka/aps/specter3/derived/citation_triplets_mix5_no_threshold_v6_src
+    split: train
+    longform: false
+    num_positives: all
+    num_negatives: 10
+    dataset_setting: citation_triplets_mix5_no_threshold
+    row_selection_path: /weka/aps/specter3/ladder/sel/citations_mix5_n100000_R10r3t.parquet
+  - name: search_train
+    path: s3://ai2-s2-analytics/danyh/specter_v3_filter_queue/output/search/v3
+    split: train
+    longform: false
+    num_positives: all
+    num_negatives: 10
+    prompt: Given a query, find relevant scientific papers using their title and abstract.
+    dataset_setting: search
+    row_selection_path: /weka/aps/specter3/ladder/sel/search_n100000_R10r3t.parquet
+  - name: qasper_evidence_reranking_train
+    path: s3://ai2-s2-analytics/danyh/data_share/external_formatted_task_datasets/qasper_evidence_reranking/v3
+    split: train
+    longform: false
+    num_positives: all
+    num_negatives: 10
+    prompt: Given a question about a scientific paper, find passages from the paper that provide evidence for its answer.
+    dataset_setting: qasper_evidence_reranking
+    row_selection_path: /weka/aps/specter3/ladder/sel/qasper_evidence_reranking_n2095_R10r3t.parquet
+  - name: patent_citations_train
+    path: s3://ai2-s2-analytics/danyh/specter_v3_filter_queue/output/citation_triplets_patents_mix5_no_threshold/v6
+    split: train
+    longform: false
+    num_positives: all
+    num_negatives: 10
+    dataset_setting: citation_triplets_patents_mix5_no_threshold
+    row_selection_path: /weka/aps/specter3/ladder/sel/patent_citations_n100000_R10r3t.parquet
+  - name: patentmatch_train
+    path: s3://ai2-s2-analytics/danyh/specter_v3_filter_queue/output/patentmatch/v2
+    split: train
+    longform: false
+    num_positives: all
+    num_negatives: 10
+    prompt: Given a claim from a patent application, find passages from other patents that support or refute it.
+    dataset_setting: patentmatch
+    row_selection_path: /weka/aps/specter3/ladder/sel/patentmatch_n36314_R10r3t.parquet
+  - name: quote_train
+    path: s3://ai2-s2-analytics/danyh/data_share/specter_task_datasets/internal/quote/v6
+    split: train
+    longform: false
+    num_positives: all
+    num_negatives: 10
+    prompt: Given a query, find relevant passages from scientific papers.
+    dataset_setting: quote
+    row_selection_path: /weka/aps/specter3/ladder/sel/quote_n100000_R10.parquet
+  - name: quote_long_context_train
+    path: /weka/aps/specter3/ladder/lc_rel_t8192_L9n10/filtered
+    split: train
+    longform: false
+    num_positives: all
+    num_negatives: 10
+    prompt: Given a query, find relevant passages from scientific papers.
+    dataset_setting: quote
+    row_selection_path: /weka/aps/specter3/ladder/sel/quote_lc_n20000_L9n10.parquet
+  - name: lq_quote_train
+    path: s3://ai2-s2-analytics/danyh/data_share/experimental_datasets/pf_useful_queries/pf_required_criteria_appended_v4/quote
+    split: train
+    longform: false
+    num_positives: all
+    num_negatives: 10
+    prompt: Given a query, find relevant passages from scientific papers.
+    dataset_setting: quote
+    hard_negatives_first: true
+    max_rows: 20000
+  - name: belb_entity_linking_train
+    path: s3://ai2-s2-analytics/danyh/data_share/external_formatted_task_datasets/belb_entity_linking/v8
+    split: train
+    longform: false
+    num_positives: all
+    num_negatives: 10
+    prompt: Given a biomedical text passage with a marked entity mention, find the corresponding knowledge base (KB) entity.
+    entity_marker_mode: repeated_span
+    dataset_setting: belb_entity_linking
+    row_selection_path: /weka/aps/specter3/ladder/sel/belb_entity_linking_n84754_R10.parquet
+  - name: paper_train
+    path: s3://ai2-s2-analytics/danyh/data_share/specter_task_datasets/internal/paper/v6
+    split: train
+    longform: false
+    num_positives: all
+    num_negatives: 10
+    prompt: Given a query, find relevant scientific papers using their title and abstract.
+    dataset_setting: paper
+    row_selection_path: /weka/aps/specter3/ladder/sel/paper_n100000_R10r3t.parquet
+  - name: lq_paper_train
+    path: s3://ai2-s2-analytics/danyh/data_share/experimental_datasets/pf_useful_queries/pf_required_criteria_appended_v4/paper
+    split: train
+    longform: false
+    num_positives: all
+    num_negatives: 10
+    prompt: Given a query, find relevant scientific papers using their title and abstract.
+    dataset_setting: paper
+    row_selection_path: /weka/aps/specter3/ladder/sel/lq_paper_n20855_L9n10_v4.parquet
+  - name: statement_train
+    path: s3://ai2-s2-analytics/danyh/data_share/specter_task_datasets/internal/statement/v5
+    split: train
+    longform: false
+    num_positives: all
+    num_negatives: 10
+    dataset_setting: statement
+    row_selection_path: /weka/aps/specter3/ladder/sel/statement_n100000_R10r3t.parquet
+  - name: s2and_author_disambiguation_train
+    path: s3://ai2-s2-analytics/danyh/data_share/specter_task_datasets/internal/s2and_author_disambiguation/v2
+    split: train
+    longform: false
+    num_positives: all
+    dataset_setting: author_disambiguation
+    num_negatives: 10
+    row_selection_path: /weka/aps/specter3/ladder/sel/s2and_author_disambiguation_n76145_R10.parquet
+seed: 42

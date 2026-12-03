@@ -1,0 +1,21 @@
+{
+ "search": "Given a query, find relevant scientific papers or patents.",
+ "search_dev_in": "Given a query, find relevant scientific papers or patents.",
+ "search_dev_out": "Given a query, find relevant scientific papers or patents.",
+ "paper": "Given a query, find relevant scientific papers or patents.",
+ "lq_paper": "Given a query, find relevant scientific papers or patents.",
+ "bioasq_synergy_paper": "Given a query, find relevant scientific papers or patents.",
+ "scifact": "Given a query, find relevant scientific papers or patents.",
+ "mir": "Given a query, find relevant scientific papers or patents.",
+ "quote": "Given a query, find relevant passages from scientific papers or patents.",
+ "lq_quote": "Given a query, find relevant passages from scientific papers or patents.",
+ "quote_long_context": "Given a query, find relevant passages from scientific papers or patents.",
+ "abstractive_descriptions": "Given a query, find relevant passages from scientific papers or patents.",
+ "qasper_evidence_reranking": "Given a query, find relevant passages from scientific papers or patents.",
+ "patentmatch": "Given a query, find relevant passages from scientific papers or patents.",
+ "healthver": "Given a query, find relevant passages from scientific papers or patents.",
+ "bioasq_synergy_snippet": "Given a query, find relevant passages from scientific papers or patents.",
+ "bioasq_task_b_answer": "Given a query, find relevant passages from scientific papers or patents.",
+ "cure": "Given a query, find relevant passages from scientific papers or patents.",
+ "belb_entity_linking": "Given a text with a marked entity mention, find the matching knowledge base entity."
+}

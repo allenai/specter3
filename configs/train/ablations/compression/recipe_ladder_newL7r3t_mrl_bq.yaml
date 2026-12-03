@@ -1,0 +1,435 @@
+model:
+  dropout: 0.1
+  max_seq_length: 4096
+  name: microsoft/harrier-oss-v1-0.6b
+  use_flash_attention: true
+loss:
+  name: gist
+  gist_temperature: 0.05
+  gist_mini_batch_size: 32
+  gist_cached: false
+  gist_mrl_binary: true
+  gist_contrast_anchors: false
+  gist_contrast_positives: false
+  gist_margin_strategy: absolute
+  gist_mask_explicit_negs: false
+  gist_mask_same_query: true
+  log_loss_diagnostics: true
+  gist_guide: null
+  gist_margin: -10.0
+  gist_distill_weight: 1.0
+  gist_distill_teacher_temp: 2.0
+  gist_distill_student_temp: 0.05
+  gist_mrl_dims:
+  - 256
+  - 512
+  - 1024
+data:
+  default_eval_max_anchors: null
+  default_eval_max_negatives: null
+  default_eval_num_positives: 1
+  default_max_anchors: null
+  default_num_negatives: 10
+  default_num_positives: 1
+  local_cache_dir: /tmp/specter3_job_cache/
+  multi_dataset_sampler: proportional_rank_synced
+  datasets:
+  - name: abstractive_descriptions_train
+    path: s3://ai2-s2-analytics/danyh/specter_v3_filter_queue/output/abstractive_descriptions/v5
+    split: train
+    longform: false
+    num_positives: all
+    num_negatives: 10
+    prompt: Given a query that uses an abstractive description or high level group term, find passages from scientific papers that answer the query and
+      match any concrete entity of the group.
+    dataset_setting: abstractive_descriptions
+    row_selection_path: /weka/aps/specter3/ladder/sel/abstractive_descriptions_n100000_R10r3t.parquet
+  - name: citations_mix5_train
+    path: /weka/aps/specter3/derived/citation_triplets_mix5_no_threshold_v6_src
+    split: train
+    longform: false
+    num_positives: all
+    num_negatives: 10
+    dataset_setting: citation_triplets_mix5_no_threshold
+    row_selection_path: /weka/aps/specter3/ladder/sel/citations_mix5_n100000_R10r3t.parquet
+  - name: search_train
+    path: s3://ai2-s2-analytics/danyh/specter_v3_filter_queue/output/search/v3
+    split: train
+    longform: false
+    num_positives: all
+    num_negatives: 10
+    prompt: Given a query, find relevant scientific papers using their title and abstract.
+    dataset_setting: search
+    row_selection_path: /weka/aps/specter3/ladder/sel/search_n100000_R10r3t.parquet
+  - name: qasper_evidence_reranking_train
+    path: s3://ai2-s2-analytics/danyh/data_share/external_formatted_task_datasets/qasper_evidence_reranking/v3
+    split: train
+    longform: false
+    num_positives: all
+    num_negatives: 10
+    prompt: Given a question about a scientific paper, find passages from the paper that provide evidence for its answer.
+    dataset_setting: qasper_evidence_reranking
+    row_selection_path: /weka/aps/specter3/ladder/sel/qasper_evidence_reranking_n2095_R10r3t.parquet
+  - name: patent_citations_train
+    path: s3://ai2-s2-analytics/danyh/specter_v3_filter_queue/output/citation_triplets_patents_mix5_no_threshold/v6
+    split: train
+    longform: false
+    num_positives: all
+    num_negatives: 10
+    dataset_setting: citation_triplets_patents_mix5_no_threshold
+    row_selection_path: /weka/aps/specter3/ladder/sel/patent_citations_n100000_R10r3t.parquet
+  - name: patentmatch_train
+    path: s3://ai2-s2-analytics/danyh/specter_v3_filter_queue/output/patentmatch/v2
+    split: train
+    longform: false
+    num_positives: all
+    num_negatives: 10
+    prompt: Given a claim from a patent application, find passages from other patents that support or refute it.
+    dataset_setting: patentmatch
+    row_selection_path: /weka/aps/specter3/ladder/sel/patentmatch_n36314_R10r3t.parquet
+  - name: quote_train
+    path: s3://ai2-s2-analytics/danyh/data_share/specter_task_datasets/internal/quote/v6
+    split: train
+    longform: false
+    num_positives: all
+    num_negatives: 10
+    prompt: Given a query, find relevant passages from scientific papers.
+    dataset_setting: quote
+    row_selection_path: /weka/aps/specter3/ladder/sel/quote_n100000_R10.parquet
+  - name: belb_entity_linking_train
+    path: s3://ai2-s2-analytics/danyh/data_share/external_formatted_task_datasets/belb_entity_linking/v8
+    split: train
+    longform: false
+    num_positives: all
+    num_negatives: 10
+    prompt: Given a biomedical text passage with a marked entity mention, find the corresponding knowledge base (KB) entity.
+    entity_marker_mode: repeated_span
+    dataset_setting: belb_entity_linking
+    row_selection_path: /weka/aps/specter3/ladder/sel/belb_entity_linking_n84754_R10.parquet
+  - name: paper_train
+    path: s3://ai2-s2-analytics/danyh/data_share/specter_task_datasets/internal/paper/v6
+    split: train
+    longform: false
+    num_positives: all
+    num_negatives: 10
+    prompt: Given a query, find relevant scientific papers using their title and abstract.
+    dataset_setting: paper
+    row_selection_path: /weka/aps/specter3/ladder/sel/paper_n100000_R10r3t.parquet
+  - name: statement_train
+    path: s3://ai2-s2-analytics/danyh/data_share/specter_task_datasets/internal/statement/v5
+    split: train
+    longform: false
+    num_positives: all
+    num_negatives: 10
+    dataset_setting: statement
+    row_selection_path: /weka/aps/specter3/ladder/sel/statement_n100000_R10r3t.parquet
+  - name: s2and_author_disambiguation_train
+    path: s3://ai2-s2-analytics/danyh/data_share/specter_task_datasets/internal/s2and_author_disambiguation/v2
+    split: train
+    longform: false
+    num_positives: all
+    dataset_setting: author_disambiguation
+    num_negatives: 10
+    row_selection_path: /weka/aps/specter3/ladder/sel/s2and_author_disambiguation_n76145_R10.parquet
+  - name: abstractive_descriptions_500q
+    path: s3://ai2-s2-analytics/danyh/data_share/cooperative_labeling/gpt_sol_6_1_labels_cached_500q/filtering_queue_abstractive_descriptions_v1/v1
+    split: dev
+    dataset_setting: abstractive_descriptions
+    longform: false
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a query that uses an abstractive description or high level group term, find passages from scientific papers that answer the query and
+      match any concrete entity of the group.
+  - name: citations_mix5_dev_in_500q
+    path: s3://ai2-s2-analytics/danyh/data_share/cooperative_labeling/gpt_sol_6_1_labels_cached_500q/filtering_queue_citation_triplets_mix5_no_threshold_v3/v1
+    split: dev_in
+    dataset_setting: citation_triplets_mix5_no_threshold
+    longform: false
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+  - name: citations_mix5_dev_out_500q
+    path: s3://ai2-s2-analytics/danyh/data_share/cooperative_labeling/gpt_sol_6_1_labels_cached_500q/filtering_queue_citation_triplets_mix5_no_threshold_v3/v1
+    split: dev_out
+    dataset_setting: citation_triplets_mix5_no_threshold
+    longform: false
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+  - name: search_dev_in_500q
+    path: s3://ai2-s2-analytics/danyh/data_share/cooperative_labeling/gpt_sol_6_1_labels_cached_500q/filtering_queue_search_v2/v1
+    split: dev_in
+    dataset_setting: search
+    longform: false
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a query, find relevant scientific papers using their title and abstract.
+  - name: search_dev_out_500q
+    path: s3://ai2-s2-analytics/danyh/data_share/cooperative_labeling/gpt_sol_6_1_labels_cached_500q/filtering_queue_search_v2/v1
+    split: dev_out
+    dataset_setting: search
+    longform: false
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a query, find relevant scientific papers using their title and abstract.
+  - name: qasper_evidence_reranking_500q
+    path: s3://ai2-s2-analytics/danyh/data_share/cooperative_labeling/gpt_sol_6_1_labels_cached_500q/qasper_evidence_reranking/v1
+    split: dev
+    dataset_setting: qasper_evidence_reranking
+    longform: false
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a question about a scientific paper, find passages from the paper that provide evidence for its answer.
+  - name: patent_citations_mix5_dev_in_500q
+    path: s3://ai2-s2-analytics/danyh/data_share/cooperative_labeling/gpt_sol_6_1_labels_cached_500q/filtering_queue_citation_triplets_patents_mix5_no_threshold_v1/v1
+    split: dev_in
+    dataset_setting: citation_triplets_patents_mix5_no_threshold
+    longform: false
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+  - name: patent_citations_mix5_dev_out_500q
+    path: s3://ai2-s2-analytics/danyh/data_share/cooperative_labeling/gpt_sol_6_1_labels_cached_500q/filtering_queue_citation_triplets_patents_mix5_no_threshold_v1/v1
+    split: dev_out
+    dataset_setting: citation_triplets_patents_mix5_no_threshold
+    longform: false
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+  - name: patentmatch_500q
+    path: s3://ai2-s2-analytics/danyh/data_share/cooperative_labeling/gpt_sol_6_1_labels_cached_500q/filtering_queue_patentmatch_v1/v1
+    split: dev
+    dataset_setting: patentmatch
+    longform: false
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a claim from a patent application, find passages from other patents that support or refute it.
+  - name: quote_500q
+    path: s3://ai2-s2-analytics/danyh/data_share/cooperative_labeling/gpt_sol_6_1_labels_cached_500q/internal_quote/v1
+    split: dev
+    dataset_setting: quote
+    longform: false
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a query, find relevant passages from scientific papers.
+  - name: belb_entity_linking_500q
+    path: s3://ai2-s2-analytics/danyh/data_share/cooperative_labeling/gpt_sol_6_1_labels_cached_500q/belb_entity_linking/v1
+    split: dev
+    dataset_setting: belb_entity_linking
+    longform: false
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a biomedical text passage with a marked entity mention, find the corresponding knowledge base (KB) entity.
+    entity_marker_mode: repeated_span
+  - name: paper_500q
+    path: s3://ai2-s2-analytics/danyh/data_share/cooperative_labeling/gpt_sol_6_1_labels_cached_500q/internal_paper/v1
+    split: dev
+    dataset_setting: paper
+    longform: false
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a query, find relevant scientific papers using their title and abstract.
+  - name: statement_500q
+    path: s3://ai2-s2-analytics/danyh/data_share/cooperative_labeling/gpt_sol_6_1_labels_cached_500q/internal_statement/v1
+    split: dev
+    dataset_setting: statement
+    longform: false
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+  - name: mdcr_500q
+    path: s3://ai2-s2-analytics/danyh/data_share/cooperative_labeling/gpt_sol_6_1_labels_cached_500q/filtering_queue_mdcr_v1/v1
+    split: dev
+    dataset_setting: mdcr
+    longform: false
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+  - name: healthver_500q
+    path: s3://ai2-s2-analytics/danyh/data_share/cooperative_labeling/gpt_sol_6_1_labels_cached_500q/healthver_snippet_relevance/v1
+    split: dev
+    dataset_setting: healthver_snippet_relevance
+    longform: false
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a health-related claim, find passages from scientific papers that support or refute it.
+  - name: mesh_filtered_dev_in_500q
+    path: s3://ai2-s2-analytics/danyh/data_share/cooperative_labeling/gpt_sol_6_1_labels_cached_500q/filtering_queue_mesh_v8j_v2/v1
+    split: dev_in
+    dataset_setting: mesh_v8j
+    longform: false
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+  - name: mesh_filtered_dev_out_500q
+    path: s3://ai2-s2-analytics/danyh/data_share/cooperative_labeling/gpt_sol_6_1_labels_cached_500q/filtering_queue_mesh_v8j_v2/v1
+    split: dev_out
+    dataset_setting: mesh_v8j
+    longform: false
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+  - name: bioasq_task_b_answer_500q
+    path: s3://ai2-s2-analytics/danyh/data_share/cooperative_labeling/gpt_sol_6_1_labels_cached_500q/bioasq_task_b_answer_reranking/v1
+    split: dev
+    dataset_setting: bioasq_task_b_answer_reranking
+    longform: false
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a biomedical question, find relevant answer texts.
+  - name: bioasq_synergy_paper_500q
+    path: s3://ai2-s2-analytics/danyh/data_share/cooperative_labeling/gpt_sol_6_1_labels_cached_500q/bioasq_task_b_synergy_paper_relevance/v1
+    split: dev
+    dataset_setting: bioasq_task_b_synergy_paper_relevance
+    longform: false
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a biomedical question, find relevant scientific papers using their title and abstract.
+  - name: bioasq_synergy_snippet_500q
+    path: s3://ai2-s2-analytics/danyh/data_share/cooperative_labeling/gpt_sol_6_1_labels_cached_500q/bioasq_task_b_synergy_snippet_reranking/v1
+    split: dev
+    dataset_setting: bioasq_task_b_synergy_snippet_reranking
+    longform: false
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a biomedical question, find relevant passages from scientific papers.
+  - name: cure_500q
+    path: s3://ai2-s2-analytics/danyh/data_share/cooperative_labeling/gpt_sol_6_1_labels_cached_500q/cure_snippet_relevance/v1
+    split: dev
+    dataset_setting: cure_snippet_relevance
+    longform: false
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a clinical question, find relevant passages from scientific papers.
+  - name: gsrm_500q
+    path: s3://ai2-s2-analytics/danyh/data_share/cooperative_labeling/gpt_sol_6_1_labels_cached_500q/filtering_queue_gsrm_v1/v1
+    split: test
+    dataset_setting: gsrm
+    longform: false
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: list
+  - name: mir_500q
+    path: s3://ai2-s2-analytics/danyh/data_share/cooperative_labeling/gpt_sol_6_1_labels_cached_500q/filtering_queue_mir_v3/v1
+    split: dev
+    dataset_setting: mir
+    longform: false
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a research proposal, find abstracts of scientific papers with a methodological citation relationship to it.
+  - name: scifact_500q
+    path: s3://ai2-s2-analytics/danyh/data_share/cooperative_labeling/gpt_sol_6_1_labels_cached_500q/filtering_queue_scifact_paper_relevance_v2/v1
+    split: dev
+    dataset_setting: scifact_paper_relevance
+    longform: false
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a scientific claim, find scientific papers using their title and abstract that support or refute it.
+  - name: quote_long_context_500q
+    path: /weka/aps/specter3/ladder/lc_rel/dev500q
+    split: dev
+    dataset_setting: quote
+    longform: false
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a query, find relevant passages from scientific papers.
+  - name: s2and_author_disambiguation_dev
+    path: s3://ai2-s2-analytics/danyh/data_share/specter_task_datasets/internal/s2and_author_disambiguation/v2
+    split: dev
+    dataset_setting: author_disambiguation
+    longform: false
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: list
+  - name: lq_quote_500q
+    path: s3://ai2-s2-analytics/danyh/data_share/experimental_datasets/pf_useful_queries/pf_required_criteria_appended_v3_gpt_labels_500q/quote
+    split: dev
+    dataset_setting: quote
+    longform: false
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a query, find relevant passages from scientific papers.
+  - name: lq_paper_500q
+    path: s3://ai2-s2-analytics/danyh/data_share/experimental_datasets/pf_useful_queries/pf_required_criteria_appended_v3_gpt_labels_500q/paper
+    split: dev
+    dataset_setting: paper
+    longform: false
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a query, find relevant scientific papers using their title and abstract.
+training:
+  batch_size: 32
+  bf16: true
+  deepspeed_config: null
+  eval_batch_size: 16
+  eval_on_start: true
+  eval_steps: 250
+  eval_with_prompts: true
+  fp16: false
+  gradient_accumulation_steps: 4
+  gradient_checkpointing: true
+  learning_rate: 4.0e-05
+  logging_steps: 2
+  lr_scheduler_type: cosine
+  max_grad_norm: 5.0
+  metric_for_best_model: cosine_ndcg@10
+  num_epochs: 1
+  output_dir: /weka/aps/specter3/ladder/runs/ladder_newL7r3t_mrl_bq
+  save_steps: 250
+  save_strategy: steps
+  train_with_prompts: true
+  warmup_steps: 0.1
+  weight_decay: 0.01
+seed: 42
+wandb:
+  enabled: true
+  entity: ai2-s2
+  project: specter3-train
+  run_group: ladder_v1
+  run_name: ladder_newL7r3t_mrl_bq
