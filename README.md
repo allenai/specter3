@@ -21,7 +21,8 @@ SPECTER-Bench, the benchmark it is trained and evaluated on.
 | `evaluation/configs/` | Development, test and haystack set lists; model and checkpoint lists |
 | `evaluation/scripts/` | Evaluation by experiment: ranking (dev, test), whole-corpus retrieval, rerankers, compression, list-wise, late interaction, SciRepEval, overlap audit, results tables |
 | `late_interaction/` | Fine-tuning of a multi-vector (ColBERT-style) model on the same training data |
-| `filter/` | ModernBERT false-negative filter: fine-tuning and inference |
+| `filter/` | ModernBERT false-negative filter: fine-tuning and threshold selection |
+| `configs/filter/` | Configuration of the released ModernBERT filter run |
 | `labeling/` | Labelling prompts: Gemini (filter training labels) and GPT (development and test relabelling) |
 | `tests/` | Unit tests |
 
@@ -30,3 +31,37 @@ SPECTER-Bench, the benchmark it is trained and evaluated on.
 ```bash
 uv sync --extra cuda
 ```
+
+## False-negative filter
+
+The filter is `answerdotai/ModernBERT-large` fine-tuned as a two-class (remove / retain) sequence classifier on
+Gemini 3.1 Pro labels produced with the prompts in `labeling/gemini_filter_labels.py` (borderline counts as remove).
+Each input file is JSONL with one example per line: `sample_id`, `split`, `dataset_setting`, `task_shape`
+(`pairwise` or `triplet`), `teacher_label`, and the texts: `query`, `text_a` (reference positive) and `text_b`
+(candidate) for pairwise rows; `text_a` (anchor), `text_b` (reference positive) and `text_c` (candidate) for triplet
+rows.
+
+Fine-tune (the released run used one GPU and `pytorch/pytorch:2.5.1-cuda12.1-cudnn9-runtime`):
+
+```bash
+python filter/remove_retain_selected_filter_entrypoint.py \
+  --config configs/filter/modernbert-large-remove-retain.json \
+  --train-pairwise-input train_pairwise_examples.jsonl \
+  --train-triplet-input train_triplet_examples.jsonl \
+  --eval-pairwise-input eval_pairwise_examples.jsonl \
+  --eval-triplet-input eval_triplet_examples.jsonl \
+  --predictions-output out/predictions.jsonl \
+  --metrics-output out/metrics.json \
+  --run-summary-output out/run_summary.json \
+  --adapter-output-dir out/model
+```
+
+Select a retain-score threshold on the development split:
+
+```bash
+python filter/remove_retain_finetune_eval.py \
+  --predictions out/predictions.jsonl --output-dir out/threshold \
+  --run-name modernbert-large-neutral-structured-len1024-auc --split dev --metric f1
+```
+
+Pass `--backend fake` to the fine-tuning script for a dry run without a GPU.

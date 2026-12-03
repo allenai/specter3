@@ -130,9 +130,8 @@ Choose retain only if the candidate negative is a meaningfully weaker biomedical
 Choose borderline if the case is ambiguous, uncertain, or neither side is clearly stronger.
 """
 
-# PatRepEval Assignee Patent Match (bd specter-m5fm, 2026-12-01): GSRM's profile rubric and
-# symmetric thresholds, with a company's patent portfolio in place of a researcher's
-# publications. Additive: no other setting's prompt changes.
+# PatRepEval Assignee Patent Match: GSRM's profile rubric and symmetric thresholds, with a
+# company's patent portfolio in place of a researcher's publications.
 _ASSIGNEE_PORTFOLIO_RULES = """\
 You are deciding, for each candidate negative patent, whether it should be removed from a training or evaluation negative pool for a company's patent portfolio.
 

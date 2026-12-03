@@ -1,4 +1,8 @@
-"""Select and apply local thresholds for imported remove/retain scores."""
+"""Select and apply a retain-score threshold to the fine-tuned filter's predictions.
+
+Reads the ``predictions.jsonl`` written by ``remove_retain_selected_filter_entrypoint.py``, picks the threshold
+that maximises ``--metric`` on ``--split``, and writes thresholded predictions, metrics and a run summary.
+"""
 
 from __future__ import annotations
 
@@ -8,18 +12,18 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 REMOVE_LABEL = "remove"
 RETAIN_LABEL = "retain"
 LABELS = {REMOVE_LABEL, RETAIN_LABEL}
-DEFAULT_PARAMS_KEY = "remove_retain_selected_filter"
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--params-path", default="params.yaml")
-    parser.add_argument("--params-key", default=DEFAULT_PARAMS_KEY)
+    parser.add_argument("--predictions", required=True, help="predictions.jsonl from the fine-tuning run")
+    parser.add_argument("--output-dir", required=True)
+    parser.add_argument("--run-name", required=True)
+    parser.add_argument("--split", default="dev", help="split the threshold is selected on")
+    parser.add_argument("--metric", default="f1", help="metric the threshold maximises")
     return parser.parse_args()
 
 
@@ -43,11 +47,6 @@ def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
     with path.open("w") as handle:
         for row in rows:
             handle.write(json.dumps(row, sort_keys=True) + "\n")
-
-
-def load_params(path: Path) -> dict[str, Any]:
-    with path.open() as handle:
-        return yaml.safe_load(handle) or {}
 
 
 def retain_score(row: dict[str, Any]) -> float | None:
@@ -179,17 +178,10 @@ def threshold_prediction_rows(rows: list[dict[str, Any]], threshold: float) -> l
 
 def main() -> None:
     args = parse_args()
-    params = load_params(Path(args.params_path))
-    cfg = params.get(args.params_key)
-    if not isinstance(cfg, dict):
-        raise RuntimeError(f"params.yaml must define {args.params_key}")
-    run_root = Path(str(cfg["run_root"]))
-    local_eval_cfg = dict(cfg.get("local_eval", {}))
-    selection_cfg = dict(local_eval_cfg.get("threshold_selection", {}))
-    selection_split = str(selection_cfg.get("split", "dev"))
-    selection_metric = str(selection_cfg.get("metric", "f1"))
-    output_dir = run_root / str(local_eval_cfg.get("output_dirname", "local_eval"))
-    imported_predictions_path = run_root / "imported_results" / "predictions.jsonl"
+    selection_split = args.split
+    selection_metric = args.metric
+    output_dir = Path(args.output_dir)
+    imported_predictions_path = Path(args.predictions)
 
     imported_rows = read_jsonl(imported_predictions_path)
     selected_rows = [row for row in imported_rows if row.get("split") == selection_split]
@@ -222,7 +214,7 @@ def main() -> None:
         if any(row.get("split") == split for row in prediction_rows)
     }
     metrics_payload = {
-        "run_name": cfg["run_name"],
+        "run_name": args.run_name,
         "task_type": "binary_classification",
         "contract_mode": "local_remove_retain_threshold_eval",
         "positive_label": RETAIN_LABEL,
@@ -242,7 +234,7 @@ def main() -> None:
         "by_source_family": grouped_metrics(prediction_rows, selected_threshold, "source_family"),
     }
     run_summary_payload = {
-        "run_name": cfg["run_name"],
+        "run_name": args.run_name,
         "task_type": "binary_classification",
         "contract_mode": "local_remove_retain_threshold_eval",
         "positive_label": RETAIN_LABEL,

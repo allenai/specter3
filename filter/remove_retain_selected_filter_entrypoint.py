@@ -9,46 +9,25 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-try:
-    from remove_retain_contract import (
-        BINARY_PREDICTION_THRESHOLD,
-        REMOVE_LABEL,
-        RETAIN_LABEL,
-        binary_score_value,
-        build_prediction_rows,
-        fake_inference,
-        label_to_binary,
-        log_loss_binary,
-        normalize_binary_target_label,
-        read_json,
-        read_jsonl,
-        roc_auc_score_binary,
-        resolve_torch_dtype,
-        summarize_counts,
-        summarize_prompt_lengths,
-        write_json,
-        write_jsonl,
-    )
-except ModuleNotFoundError:
-    from scripts.remove_retain_contract import (
-        BINARY_PREDICTION_THRESHOLD,
-        REMOVE_LABEL,
-        RETAIN_LABEL,
-        binary_score_value,
-        build_prediction_rows,
-        fake_inference,
-        label_to_binary,
-        log_loss_binary,
-        normalize_binary_target_label,
-        read_json,
-        read_jsonl,
-        roc_auc_score_binary,
-        resolve_torch_dtype,
-        summarize_counts,
-        summarize_prompt_lengths,
-        write_json,
-        write_jsonl,
-    )
+from remove_retain_contract import (
+    BINARY_PREDICTION_THRESHOLD,
+    REMOVE_LABEL,
+    RETAIN_LABEL,
+    binary_score_value,
+    build_prediction_rows,
+    fake_inference,
+    label_to_binary,
+    log_loss_binary,
+    normalize_binary_target_label,
+    read_json,
+    read_jsonl,
+    roc_auc_score_binary,
+    resolve_torch_dtype,
+    summarize_counts,
+    summarize_prompt_lengths,
+    write_json,
+    write_jsonl,
+)
 
 
 THRESHOLD_DECISION_FIELDS = {
