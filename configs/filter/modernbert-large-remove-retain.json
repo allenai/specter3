@@ -1,0 +1,40 @@
+{
+  "run_name": "modernbert-large-neutral-structured-len1024-auc",
+  "task_type": "finetune_binary_classification",
+  "contract_mode": "modernbert_selected_remove_retain_filter_finetune",
+  "prompt_style": "binary_remove_retain_v1",
+  "model": {
+    "family": "modernbert",
+    "model_id": "answerdotai/ModernBERT-large"
+  },
+  "runtime": {
+    "backend": "sequence_classification",
+    "input_format": "remove_retain_neutral_structured_v1",
+    "max_sequence_length": 1024,
+    "inference_batch_size": 32,
+    "torch_dtype": "bfloat16",
+    "trust_remote_code": false
+  },
+  "finetune": {
+    "seed": 20260508,
+    "max_sequence_length": 1024,
+    "train_epochs": 4,
+    "learning_rate": 1e-05,
+    "lr_scheduler_type": "linear",
+    "warmup_ratio": 0.06,
+    "weight_decay": 0.01,
+    "optimizer": "adamw_torch",
+    "per_device_train_batch_size": 8,
+    "per_device_eval_batch_size": 32,
+    "gradient_accumulation_steps": 2,
+    "gradient_checkpointing": true,
+    "load_trainable_weights_in_low_precision": false,
+    "evaluation_strategy": "epoch",
+    "save_strategy": "epoch",
+    "save_total_limit": 2,
+    "load_best_model_at_end": true,
+    "metric_for_best_model": "auc",
+    "greater_is_better": true,
+    "logging_steps": 20
+  }
+}

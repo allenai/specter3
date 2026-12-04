@@ -10,10 +10,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-try:
-    from remove_retain_prompt_format import explicit_uses_paper_prompt
-except ModuleNotFoundError:
-    from scripts.remove_retain_prompt_format import explicit_uses_paper_prompt
+from remove_retain_prompt_format import explicit_uses_paper_prompt
 
 
 REMOVE_LABEL = "remove"
