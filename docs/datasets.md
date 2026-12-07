@@ -72,6 +72,18 @@ document_store.arrow
 query_records/dataset_setting=<setting>/split=<split>/part-00000.parquet
 ```
 
+A rebuilt `test_haystack` has the haystack layout of the hosted ones:
+
+```text
+manifest.json
+stats.json
+document_store.arrow
+queries/split=<split>/part-00000.parquet
+qrels/split=<split>/part-00000.parquet
+corpus/split=<split>/part-00000.parquet
+doc_aliases/split=<split>/part-00000.parquet
+```
+
 Columns that the release marks `drop` (for example document metadata holding restricted text) are
 absent from rebuilt output.
 
@@ -175,6 +187,23 @@ per-split counts, and the upstream pins:
 `specter3.datasets.export.export_artifact` writes an artifact from a formatted task dataset. Every
 source column needs an explicit policy, so a new column fails closed.
 
+A test haystack ships as an artifact with `"layout": "haystack"`
+(`specter3.datasets.export.export_haystack_artifact`):
+
+```text
+artifact.json
+queries.parquet       the queries, keyed by query_id (query_text hashed)
+documents.parquet     the document store (text hashed)
+anchors.parquet       only where queries are documents (LR-Bench, Mesh): the anchor documents
+qrels.parquet         identifier tables, shipped as they are
+corpus.parquet
+doc_aliases.parquet
+```
+
+A query whose text the adapter does not rebuild from its id takes its anchor document's text, and the
+query's hash checks it. `verify` compares the queries, the store and each identifier table with the
+digests in `artifact.json`, and checks that every qrels, corpus and alias document is in the store.
+
 ## Adapters
 
 Each ids-only dataset has an adapter in `specter3.datasets.adapters`. An adapter pins its upstream files
@@ -191,6 +220,7 @@ if you named it) with an upgrade hint.
 | `trec_biogen` | `trec_biogen_paper_relevance` | NIST `biogen_collection_v3.json` (SHA-256 pinned) plus live PubMed (NCBI EFetch) | exact at publication; PubMed revisions show as drift | NIST research use; PubMed terms |
 | `gsrm` | `filtering_queue_gsrm_v1` | [goldstandard-reviewer-paper-match](https://github.com/niharshah/goldstandard-reviewer-paper-match) at `00296730`; only the paper JSON files named by the manifest are downloaded | exact | Ratings CC BY 4.0; papers under Semantic Scholar terms |
 | `lrbench` | `filtering_queue_lrbench_pc_v1`, `filtering_queue_lrbench_rc_v1` | [Gnociew/LR-bench](https://huggingface.co/datasets/Gnociew/LR-bench) at `6b950b4a`, SHA-256 pinned | exact | None declared upstream |
+| `trec_covid` | `trec_covid` | BEIR `trec-covid.zip` (CORD-19 documents), SHA-256 pinned | exact | NIST terms; CORD-19 documents under their sources' terms |
 | `mesh` | `filtering_queue_mesh_v8b_v2`, `filtering_queue_mesh_v8j_v2` | Live PubMed MEDLINE records (NCBI EFetch) | **derived**: same splits, labels and candidates, but document text comes from PubMed rather than the internal Semantic Scholar text, and ids carry MeSH descriptor ids without heading names (`mesh_pos[D007333]`) | PubMed terms |
 
 When the original host of a checksum-pinned file fails or serves different bytes, the tool falls back

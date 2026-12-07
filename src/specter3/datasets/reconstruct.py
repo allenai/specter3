@@ -1,4 +1,4 @@
-"""Rebuild a formatted task dataset from a manifest plus upstream text."""
+"""Rebuild a formatted task dataset (or a test haystack) from a manifest plus upstream text."""
 
 from __future__ import annotations
 
@@ -21,12 +21,14 @@ from specter3.datasets.formatted import (
     read_document_store,
     read_query_records,
     validate_contract,
+    validate_haystack,
     write_document_store,
     write_json,
     write_query_records,
 )
 from specter3.datasets.manifest import (
     ARTIFACT_MANIFEST,
+    HAYSTACK_QUERIES_DIR,
     PARTITION_COLUMNS,
     POLICY_COPY,
     POLICY_SHA256,
@@ -35,6 +37,7 @@ from specter3.datasets.manifest import (
     canonical_row,
     query_stats,
     rows_digest,
+    table_digest,
     text_sha256,
 )
 
@@ -87,6 +90,17 @@ def load_artifact(
     query_rows = pq.read_table(directory / manifest.query_records.path).to_pylist()
     document_rows = pq.read_table(directory / manifest.documents.path).to_pylist()
     return manifest, query_rows, document_rows
+
+
+def load_side(directory: Path, manifest: ArtifactManifest) -> dict[str, list[dict[str, Any]]]:
+    """A haystack artifact's anchor documents (``anchors``) and identifier tables."""
+    side = {
+        name: pq.read_table(directory / spec["path"]).to_pylist()
+        for name, spec in manifest.tables.items()
+    }
+    if manifest.anchors is not None:
+        side["anchors"] = pq.read_table(directory / manifest.anchors.path).to_pylist()
+    return side
 
 
 def _rebuild_rows(
@@ -161,7 +175,13 @@ def reconstruct(
     *,
     allow_partial: bool = False,
     provenance: Mapping[str, Any] | None = None,
+    side: Mapping[str, list[dict[str, Any]]] | None = None,
 ) -> ReconstructionResult:
+    if manifest.haystack:
+        return _reconstruct_haystack(
+            manifest, query_rows, document_rows, side or {}, resolver, output,
+            allow_partial=allow_partial, provenance=provenance,
+        )
     target = f"{manifest.dataset}:{manifest.variant}"
     report = DiscrepancyReport()
     documents, bad_docs = _rebuild_rows(
@@ -291,6 +311,8 @@ def verify(
 
     With the manifest rows, mismatches also get a per-key diff.
     """
+    if manifest.haystack:
+        return _verify_haystack(root, manifest, query_rows, document_rows)
     actual_queries = read_query_records(root).to_pylist()
     actual_documents = read_document_store(root).to_pylist()
     query_spec, document_spec = manifest.query_records, manifest.documents
@@ -310,6 +332,190 @@ def verify(
         "matches": {name: digests[name] == expected.get(name) for name in digests},
         "contract": validate_contract(
             actual_queries, {row.get(document_spec.key) for row in actual_documents}
+        ),
+    }
+    result["parity"] = all(result["matches"].values()) and result["contract"]["passed"]
+    if query_rows is not None and not result["matches"]["query_records"]:
+        result["query_records_diff"] = _diff(query_spec, query_rows, actual_queries)
+    if document_rows is not None and not result["matches"]["documents"]:
+        result["documents_diff"] = _diff(document_spec, document_rows, actual_documents)
+    return result
+
+
+def _anchor_texts(
+    manifest: ArtifactManifest,
+    anchors: list[dict[str, Any]],
+    resolver: TextResolver,
+    report: DiscrepancyReport,
+) -> dict[str, str]:
+    if manifest.anchors is None:
+        return {}
+    rebuilt, bad = _rebuild_rows("anchors", manifest.anchors, anchors, resolver.document_text, report)
+    key = manifest.anchors.key
+    return {row[key]: row.get("text") for row in rebuilt if row.get(key) not in bad and row.get("text")}
+
+
+def _haystack_tables(manifest: ArtifactManifest, side: Mapping[str, list[dict[str, Any]]]):
+    return {name: list(side.get(name, [])) for name in manifest.tables}
+
+
+def _reconstruct_haystack(
+    manifest: ArtifactManifest,
+    query_rows: list[dict[str, Any]],
+    document_rows: list[dict[str, Any]],
+    side: Mapping[str, list[dict[str, Any]]],
+    resolver: TextResolver,
+    output: Path,
+    *,
+    allow_partial: bool,
+    provenance: Mapping[str, Any] | None,
+) -> ReconstructionResult:
+    """Rebuild a test haystack: its queries, document store and identifier tables.
+
+    A query whose text the adapter does not rebuild from its id takes the text of its anchor
+    document (``anchors``), which the query's hash then checks.
+    """
+    target = f"{manifest.dataset}:{manifest.variant}"
+    report = DiscrepancyReport()
+    anchor_texts = _anchor_texts(manifest, list(side.get("anchors", [])), resolver, report)
+
+    def query_text(column: str, row: Mapping[str, Any]) -> str | None:
+        text = resolver.query_text(column, row)
+        if text is None and column == "query_text":
+            text = anchor_texts.get(row.get("anchor_doc_id"))
+        return text
+
+    documents, bad_docs = _rebuild_rows(
+        "documents", manifest.documents, document_rows, resolver.document_text, report
+    )
+    queries, bad_queries = _rebuild_rows(
+        "queries", manifest.query_records, query_rows, query_text, report
+    )
+    if report.total and not allow_partial:
+        return ReconstructionResult(
+            target=target, output=None, parity=PARITY_FAILED, discrepancies=report
+        )
+    doc_key, query_key = manifest.documents.key, manifest.query_records.key
+    tables = _haystack_tables(manifest, side)
+    if report.total:
+        documents = [row for row in documents if row.get(doc_key) not in bad_docs]
+        queries = [row for row in queries if row.get(query_key) not in bad_queries]
+        tables["qrels"] = [
+            row for row in tables.get("qrels", [])
+            if row.get("query_id") not in bad_queries and row.get("doc_id") not in bad_docs
+        ]
+        if "corpus" in tables:
+            tables["corpus"] = [row for row in tables["corpus"] if row.get("doc_id") not in bad_docs]
+        if "doc_aliases" in tables:
+            tables["doc_aliases"] = [
+                row for row in tables["doc_aliases"]
+                if row.get("doc_id") not in bad_docs and row.get("canonical_doc_id") not in bad_docs
+            ]
+    parity = PARITY_PARTIAL if report.total else PARITY_EXACT
+
+    if output.exists():
+        shutil.rmtree(output)
+    output.mkdir(parents=True)
+    query_columns = [column.name for column in manifest.query_records.output_columns]
+    write_query_records(output, queries, query_columns, HAYSTACK_QUERIES_DIR)
+    for name, rows in tables.items():
+        columns = list(rows[0]) if rows else _table_columns(manifest, name)
+        write_query_records(output, rows, columns, name)
+    document_columns = [column.name for column in manifest.documents.output_columns]
+    store = write_document_store(output, documents, document_columns)
+    contract = validate_haystack(queries, {row[doc_key] for row in documents}, tables)
+    stats = {
+        "parity": parity,
+        "queries": query_stats(queries),
+        "documents": {"rows": len(documents)},
+        "tables": {name: {"rows": len(rows)} for name, rows in tables.items()},
+        "contract_passed": contract["passed"],
+        "dropped": {
+            "queries": len(query_rows) - len(queries),
+            "documents": len(document_rows) - len(documents),
+        },
+        "discrepancies": report.to_json(),
+    }
+    write_json(output / STATS, stats)
+    write_json(
+        output / MANIFEST,
+        {
+            "schema_version": OUTPUT_SCHEMA,
+            "dataset_name": manifest.dataset,
+            "dataset_setting": manifest.dataset_setting,
+            "variant": manifest.variant,
+            "layout": manifest.layout,
+            "parity": parity,
+            "source": {
+                "collection_version": manifest.collection_version,
+                "source_version": manifest.source_version,
+                "reconstruction_manifest_schema": manifest.schema_version,
+                "text_normalization": manifest.text_normalization,
+            },
+            "upstream": manifest.upstream,
+            "tables": {
+                HAYSTACK_QUERIES_DIR: {"path": HAYSTACK_QUERIES_DIR, "rows": len(queries)},
+                **{name: {"path": name, "rows": len(rows)} for name, rows in tables.items()},
+            },
+            "document_store": {
+                "path": DOCUMENT_STORE,
+                "format": "arrow_ipc_file",
+                "rows": len(documents),
+                "size_bytes": store.stat().st_size,
+            },
+            "notes": manifest.notes,
+            "generation": {
+                "package": "specter3-datasets",
+                "version": __version__,
+                **(provenance or {}),
+            },
+        },
+    )
+    return ReconstructionResult(
+        target=target,
+        output=output,
+        parity=parity,
+        discrepancies=report,
+        contract=contract,
+        dropped_rows=len(query_rows) - len(queries),
+        dropped_documents=len(document_rows) - len(documents),
+    )
+
+
+def _table_columns(manifest: ArtifactManifest, name: str) -> list[str]:
+    return list(manifest.tables[name].get("columns") or [])
+
+
+def _verify_haystack(
+    root: Path, manifest: ArtifactManifest, query_rows=None, document_rows=None
+) -> dict[str, Any]:
+    actual_queries = read_query_records(root, HAYSTACK_QUERIES_DIR).to_pylist()
+    actual_documents = read_document_store(root).to_pylist()
+    query_spec, document_spec = manifest.query_records, manifest.documents
+    tables = {
+        name: read_query_records(root, name).to_pylist() if (root / name).is_dir() else []
+        for name in manifest.tables
+    }
+    digests = {
+        "query_records": rows_digest(
+            actual_queries, query_spec.columns, query_spec.key, text_hashed=False
+        ),
+        "documents": rows_digest(
+            actual_documents, document_spec.columns, document_spec.key, text_hashed=False
+        ),
+        **{
+            name: table_digest(tables[name], _table_columns(manifest, name))
+            for name in manifest.tables
+        },
+    }
+    expected = manifest.expected.get("digests", {})
+    result: dict[str, Any] = {
+        "target": f"{manifest.dataset}:{manifest.variant}",
+        "digests": digests,
+        "expected_digests": expected,
+        "matches": {name: digests[name] == expected.get(name) for name in digests},
+        "contract": validate_haystack(
+            actual_queries, {row.get(document_spec.key) for row in actual_documents}, tables
         ),
     }
     result["parity"] = all(result["matches"].values()) and result["contract"]["passed"]

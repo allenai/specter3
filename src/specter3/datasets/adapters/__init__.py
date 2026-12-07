@@ -177,6 +177,7 @@ BUILTIN_MODULES = tuple(
         "nfcorpus",
         "scidocs",
         "trec_biogen",
+        "trec_covid",
     )
 )
 

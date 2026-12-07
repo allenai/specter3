@@ -30,6 +30,7 @@ from specter3.datasets.reconstruct import (
     PARITY_EXACT,
     PARITY_FAILED,
     load_artifact,
+    load_side,
     reconstruct,
     verify,
 )
@@ -220,12 +221,13 @@ def _pull_rebuilt(
     try:
         files = fetch_split(source, split)
         manifest, query_rows, document_rows = load_artifact(files[ARTIFACT_MANIFEST].parent)
+        side = load_side(files[ARTIFACT_MANIFEST].parent, manifest)
         if manifest.adapter != adapter.name:
             raise DownloadError(
                 f"artifact names adapter {manifest.adapter!r}, release names {adapter.name!r}"
             )
         upstreams = list(adapter.upstream_files) + adapter.extra_files(
-            manifest, query_rows, document_rows
+            manifest, query_rows, document_rows + side.get("anchors", [])
         )
         upstream_dir = args.cache / "upstream" / adapter.name
         upstream_files = fetch_upstream(upstreams, upstream_dir, args.sources, workers=args.workers)
@@ -240,6 +242,7 @@ def _pull_rebuilt(
         resolver,
         output,
         allow_partial=args.allow_partial,
+        side=side,
         provenance={
             "release": source.location,
             "release_version": release.version,

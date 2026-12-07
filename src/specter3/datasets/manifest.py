@@ -22,6 +22,19 @@ one policy:
 
 Parity is logical: equal rows, splits, candidate ids, order and labels, and
 equal text hashes. Arrow/Parquet bytes are not compared.
+
+An artifact's ``layout`` is ``formatted`` (the two tables above) or
+``haystack``, for a test haystack (``queries/``, ``corpus/``, ``qrels/``,
+``doc_aliases/`` and ``document_store.arrow``)::
+
+    artifact.json
+    queries.parquet       the haystack's queries, keyed by query_id (text hashed)
+    documents.parquet     its document store (text hashed)
+    anchors.parquet       optional: documents whose text is a query's text when
+                          the adapter rebuilds a query from its anchor document
+                          (the anchor lives in the test split, not the haystack)
+    qrels.parquet, corpus.parquet, doc_aliases.parquet
+                          identifier tables shipped as they are (``tables``)
 """
 
 from __future__ import annotations
@@ -49,6 +62,13 @@ POLICY_DROP = "drop"
 POLICY_REFERENCE = "reference"
 POLICIES = (POLICY_COPY, POLICY_SHA256, POLICY_DROP, POLICY_REFERENCE)
 HASH_SUFFIX = "__sha256"
+
+LAYOUT_FORMATTED = "formatted"
+LAYOUT_HAYSTACK = "haystack"
+LAYOUTS = (LAYOUT_FORMATTED, LAYOUT_HAYSTACK)
+HAYSTACK_QUERY_KEY = "query_id"
+HAYSTACK_QUERIES_DIR = "queries"
+HAYSTACK_TABLES = ("corpus", "qrels", "doc_aliases")
 
 PARTITION_COLUMNS = ("dataset_setting", "split")
 QUERY_KEY = "row_id"
@@ -141,11 +161,28 @@ class ArtifactManifest:
     notes: list[str] = field(default_factory=list)
     text_normalization: str = TEXT_NORMALIZATION
     schema_version: str = ARTIFACT_SCHEMA
+    layout: str = LAYOUT_FORMATTED
+    # Haystack only: documents whose text rebuilds a query's text (see the module docstring).
+    anchors: TableSpec | None = None
+    # Haystack only: identifier tables shipped as they are, {name: {"path": ..., "rows": n}}.
+    tables: dict[str, dict[str, Any]] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        if self.layout not in LAYOUTS:
+            raise ValueError(f"unsupported artifact layout: {self.layout!r}")
+        unknown = sorted(set(self.tables) - set(HAYSTACK_TABLES))
+        if unknown:
+            raise ValueError(f"unknown haystack table(s) {unknown}")
+
+    @property
+    def haystack(self) -> bool:
+        return self.layout == LAYOUT_HAYSTACK
 
     def to_json(self) -> dict[str, Any]:
         payload = asdict(self)
         payload["query_records"] = self.query_records.to_json()
         payload["documents"] = self.documents.to_json()
+        payload["anchors"] = self.anchors.to_json() if self.anchors else None
         return payload
 
     @classmethod
@@ -161,6 +198,8 @@ class ArtifactManifest:
         values = dict(payload)
         values["query_records"] = TableSpec.from_json(payload["query_records"])
         values["documents"] = TableSpec.from_json(payload["documents"])
+        if payload.get("anchors"):
+            values["anchors"] = TableSpec.from_json(payload["anchors"])
         return cls(**values)
 
     def write(self, directory: Path) -> Path:
@@ -268,6 +307,12 @@ def rows_digest(
         digest.update(line.encode("utf-8"))
         digest.update(b"\n")
     return digest.hexdigest()
+
+
+def table_digest(rows: Iterable[Mapping[str, Any]], columns: list[str]) -> str:
+    """Digest of a haystack identifier table: every column copied, rows in any order."""
+    specs = [ColumnSpec(column, POLICY_COPY) for column in columns]
+    return rows_digest(rows, specs, columns[0], text_hashed=False)
 
 
 def query_stats(rows: Iterable[Mapping[str, Any]]) -> dict[str, Any]:

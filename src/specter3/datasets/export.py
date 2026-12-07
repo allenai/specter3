@@ -14,10 +14,19 @@ from typing import Any, Callable, Iterable, Mapping
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from specter3.datasets.formatted import read_document_store, read_query_records, validate_contract
+from specter3.datasets.formatted import (
+    read_document_store,
+    read_query_records,
+    validate_contract,
+    validate_haystack,
+)
 from specter3.datasets.manifest import (
     DOCUMENT_KEY,
     DOCUMENTS_FILE,
+    HAYSTACK_QUERIES_DIR,
+    HAYSTACK_QUERY_KEY,
+    HAYSTACK_TABLES,
+    LAYOUT_HAYSTACK,
     POLICY_COPY,
     POLICY_REFERENCE,
     POLICY_SHA256,
@@ -30,6 +39,7 @@ from specter3.datasets.manifest import (
     file_sha256,
     query_stats,
     rows_digest,
+    table_digest,
     text_sha256,
 )
 
@@ -255,6 +265,157 @@ def export_artifact(
         upstream=list(upstream or []),
         permissions=dict(permissions or {}),
         notes=list(notes or []),
+    )
+    manifest.write(out_dir)
+    return manifest
+
+
+HAYSTACK_QUERIES_FILE = "queries.parquet"
+ANCHORS_FILE = "anchors.parquet"
+
+
+def _rewrite_all(rows: list[dict[str, Any]], public_id: Callable[[str], str]) -> None:
+    for row in rows:
+        for column, value in row.items():
+            if isinstance(value, str):
+                row[column] = public_id(value)
+            elif isinstance(value, list):
+                row[column] = [public_id(v) if isinstance(v, str) else v for v in value]
+
+
+def export_haystack_artifact(
+    source_root: Path,
+    out_dir: Path,
+    *,
+    dataset: str,
+    variant: str,
+    adapter: str,
+    collection_version: str,
+    source_version: str,
+    query_policies: Mapping[str, str],
+    document_policies: Mapping[str, str],
+    document_references: Mapping[str, Mapping[str, Any]] | None = None,
+    anchors_root: Path | None = None,
+    text_overrides: Mapping[str, Mapping[str, Mapping[str, Any]]] | None = None,
+    public_id: Callable[[str], str] | None = None,
+    upstream: list[dict[str, Any]] | None = None,
+    permissions: Mapping[str, Any] | None = None,
+    notes: list[str] | None = None,
+) -> ArtifactManifest:
+    """Write a haystack artifact (layout ``haystack``) for a test haystack root.
+
+    ``source_root`` holds ``queries/``, ``document_store.arrow`` and the
+    identifier tables (``corpus/``, ``qrels/``, ``doc_aliases/``). With
+    ``anchors_root`` (a formatted root whose store holds the queries' anchor
+    documents), the anchors ship as ``anchors.parquet`` so the tool can rebuild a
+    query's text from its anchor; each such query's text must equal its anchor's.
+    ``document_references`` cover documents and anchors by doc_id;
+    ``text_overrides`` is ``{"queries" | "documents" | "anchors": {column: {key: text}}}``.
+    """
+    document_references = dict(document_references or {})
+    overrides = text_overrides or {}
+    query_rows = read_query_records(source_root, HAYSTACK_QUERIES_DIR).to_pylist()
+    document_rows = read_document_store(source_root).to_pylist()
+    tables = {
+        name: read_query_records(source_root, name).to_pylist()
+        for name in HAYSTACK_TABLES
+        if (source_root / name).is_dir()
+    }
+    table_columns = {
+        name: read_query_records(source_root, name).column_names
+        for name in tables
+    }
+    anchor_rows: list[dict[str, Any]] = []
+    if anchors_root is not None:
+        wanted = {row["anchor_doc_id"] for row in query_rows if row.get("anchor_doc_id")}
+        store = {row[DOCUMENT_KEY]: row for row in read_document_store(anchors_root).to_pylist()}
+        missing = sorted(wanted - set(store))
+        if missing:
+            raise ExportError(f"{dataset}:{variant}: {len(missing)} anchors not in {anchors_root}, e.g. {missing[:3]}")
+        anchor_rows = [store[doc_id] for doc_id in sorted(wanted)]
+        differs = [row[HAYSTACK_QUERY_KEY] for row in query_rows
+                   if row.get("anchor_doc_id") and row.get("query_text") != store[row["anchor_doc_id"]].get("text")]
+        if differs:
+            raise ExportError(f"{dataset}:{variant}: {len(differs)} query texts differ from their anchor's text, "
+                              f"e.g. {differs[:3]}")
+
+    query_specs = _column_specs("queries", list(query_rows[0]) if query_rows else [], query_policies, {})
+    document_specs = _column_specs("documents", list(document_rows[0]), document_policies, document_references)
+    anchor_specs = (_column_specs("anchors", list(anchor_rows[0]), document_policies, document_references)
+                    if anchor_rows else None)
+    for key, specs, table_name in ((HAYSTACK_QUERY_KEY, query_specs, "queries"),
+                                   (DOCUMENT_KEY, document_specs, "documents")):
+        if not any(spec.name == key and spec.policy == POLICY_COPY for spec in specs):
+            raise ExportError(f"{table_name}: key column {key!r} must use the copy policy")
+    _apply_overrides(query_rows, HAYSTACK_QUERY_KEY, overrides.get("queries", {}), query_specs)
+    _apply_overrides(document_rows, DOCUMENT_KEY, overrides.get("documents", {}), document_specs)
+    if anchor_specs:
+        _apply_overrides(anchor_rows, DOCUMENT_KEY, overrides.get("anchors", {}), anchor_specs)
+    if public_id is not None:
+        _rewrite_copied_values(query_rows, query_specs, public_id)
+        _rewrite_copied_values(document_rows, document_specs, public_id)
+        if anchor_specs:
+            _rewrite_copied_values(anchor_rows, anchor_specs, public_id)
+        for rows in tables.values():
+            _rewrite_all(rows, public_id)
+        _check_unique(query_rows, HAYSTACK_QUERY_KEY, "queries")
+        _check_unique(document_rows, DOCUMENT_KEY, "documents")
+        document_references = _rekey(document_references, public_id)
+    contract = validate_haystack(query_rows, {row[DOCUMENT_KEY] for row in document_rows}, tables)
+    if not contract["passed"]:
+        raise ExportError(f"{dataset}:{variant}: source haystack fails the contract: {contract}")
+
+    manifest_queries = _manifest_rows(query_rows, query_specs, HAYSTACK_QUERY_KEY, {})
+    manifest_documents = _manifest_rows(document_rows, document_specs, DOCUMENT_KEY, document_references)
+    digests = {
+        "query_records": rows_digest(query_rows, query_specs, HAYSTACK_QUERY_KEY, text_hashed=False),
+        "documents": rows_digest(document_rows, document_specs, DOCUMENT_KEY, text_hashed=False),
+        **{name: table_digest(rows, table_columns[name]) for name, rows in tables.items()},
+    }
+    roundtrip = {
+        "query_records": rows_digest(manifest_queries, query_specs, HAYSTACK_QUERY_KEY, text_hashed=True),
+        "documents": rows_digest(manifest_documents, document_specs, DOCUMENT_KEY, text_hashed=True),
+    }
+    if any(roundtrip[name] != digests[name] for name in roundtrip):
+        raise ExportError(f"{dataset}:{variant}: manifest rows do not round-trip to the source digests")
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    _write_parquet(out_dir / HAYSTACK_QUERIES_FILE, manifest_queries, query_specs)
+    _write_parquet(out_dir / DOCUMENTS_FILE, manifest_documents, document_specs)
+    anchors = None
+    if anchor_specs:
+        manifest_anchors = _manifest_rows(anchor_rows, anchor_specs, DOCUMENT_KEY, document_references)
+        _write_parquet(out_dir / ANCHORS_FILE, manifest_anchors, anchor_specs)
+        anchors = TableSpec(ANCHORS_FILE, len(manifest_anchors), anchor_specs, DOCUMENT_KEY)
+    table_specs = {}
+    for name, rows in tables.items():
+        path = f"{name}.parquet"
+        table = pa.Table.from_pylist(rows) if rows else pa.table(
+            {column: pa.array([], pa.string()) for column in table_columns[name]})
+        pq.write_table(table.select(table_columns[name]), out_dir / path, compression="zstd")
+        table_specs[name] = {"path": path, "rows": len(rows), "columns": table_columns[name]}
+    settings = {row.get("dataset_setting") for row in document_rows} - {None}
+    manifest = ArtifactManifest(
+        dataset=dataset,
+        variant=variant,
+        adapter=adapter,
+        dataset_setting=str(settings.pop()) if len(settings) == 1 else dataset,
+        collection_version=collection_version,
+        source_version=source_version,
+        query_records=TableSpec(HAYSTACK_QUERIES_FILE, len(manifest_queries), query_specs, HAYSTACK_QUERY_KEY),
+        documents=TableSpec(DOCUMENTS_FILE, len(manifest_documents), document_specs, DOCUMENT_KEY),
+        expected={
+            "digests": digests,
+            "query_records": query_stats(query_rows),
+            "documents": {"rows": len(document_rows)},
+            "tables": {name: {"rows": len(rows)} for name, rows in tables.items()},
+        },
+        upstream=list(upstream or []),
+        permissions=dict(permissions or {}),
+        notes=list(notes or []),
+        layout=LAYOUT_HAYSTACK,
+        anchors=anchors,
+        tables=table_specs,
     )
     manifest.write(out_dir)
     return manifest
