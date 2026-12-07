@@ -12,6 +12,7 @@ SPECTER-Bench, the benchmark it is trained and evaluated on.
 |---|---|
 | `src/specter3/` | Training package: config, data loading, GIST-style contrastive loss with reranker distillation and Matryoshka training, samplers, in-training evaluation |
 | `src/specter3/late_interaction/` | MaxSim scoring and datasets for multi-vector evaluation |
+| `src/specter3/datasets/` | `specter3-datasets` CLI: downloads the data release and rebuilds its ids-only parts ([reference](docs/datasets.md)) |
 | `scripts/train.py` | Training entry point: `python scripts/train.py configs/train/specter3/specter3-base.yaml` |
 | `scripts/eval_late_interaction.py` | Multi-vector evaluation entry point |
 | `configs/train/specter3/` | The three released models (small, base, large) |
@@ -24,13 +25,56 @@ SPECTER-Bench, the benchmark it is trained and evaluated on.
 | `filter/` | ModernBERT false-negative filter: fine-tuning and threshold selection |
 | `configs/filter/` | Configuration of the released ModernBERT filter run |
 | `labeling/` | Labelling prompts: Gemini (filter training labels) and GPT (development and test relabelling) |
-| `tests/` | Unit tests |
+| `tests/` | Unit tests (`tests/datasets/` for the dataset CLI) |
 
 ## Setup
 
 ```bash
 uv sync --extra cuda
 ```
+
+## Datasets
+
+The SPECTER3 training and evaluation data are released as a Hugging Face dataset. Most parts are hosted
+there. A few come from sources whose terms do not allow redistributing their text (BELB's documents are
+UMLS concepts, for example); for those the release has only identifiers, labels, candidate order and a
+SHA-256 hash of each text field, and the `specter3-datasets` tool rebuilds the text from the original
+provider on your machine. One `pull` gives the whole dataset in one layout:
+
+```bash
+pip install "specter3[datasets] @ git+https://github.com/allenai/specter3"
+
+# What the release contains, and which parts are hosted or rebuilt
+specter3-datasets list --release <hf_repo>@<version>
+
+# Everything: hosted parts are downloaded, ids-only parts rebuilt; each split goes to
+# ./specter3_data/<part>/<split>/
+specter3-datasets pull --release <hf_repo>@<version> --out ./specter3_data \
+  --source umls_2017aa=/path/to/umls-2017AA-full.zip
+
+# Only the hosted parts (no upstream downloads), or one part, or one split of one part
+specter3-datasets pull --hosted-only --release <hf_repo>@<version> --out ./specter3_data
+specter3-datasets pull search --release <hf_repo>@<version> --out ./specter3_data
+specter3-datasets pull belb_entity_linking:test --source umls_2017aa=/path/to/umls-2017AA-full.zip \
+  --release <hf_repo>@<version> --out ./specter3_data
+
+# Check an existing copy against the release without downloading the data again
+specter3-datasets verify ./specter3_data --release <hf_repo>@<version>
+```
+
+- Every hosted file is checked against the release's sha256 manifest, and every rebuilt text against
+  its published hash. A rebuilt part whose upstream changed is not written; `--allow-partial` keeps the
+  rows that still match and writes a discrepancy report.
+- `--source KEY=PATH` passes a file you download yourself (BELB needs your licensed UMLS 2017AA
+  `umls-2017AA-full.zip`). Without it, a whole-release pull skips that part, says how to get the file,
+  and writes everything else.
+- While the repository is private, log in with an account that has access (`hf auth login`, or set
+  `HF_TOKEN`).
+- Downloads are cached in `~/.cache/specter3-datasets` (`--cache` or `SPECTER3_DATASETS_CACHE` to change
+  it) and resume, so rerunning a command is safe.
+
+[`docs/datasets.md`](docs/datasets.md) covers the options, exit codes, output layout, release manifest
+format and the upstream adapters. Tests: `pytest tests/datasets` (no network).
 
 ## False-negative filter
 
