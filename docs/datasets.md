@@ -21,7 +21,7 @@ specter3-datasets verify <out>/<part>/<split> | <out> --release <release> [--tar
 
 | Form | Meaning |
 |---|---|
-| `<owner>/<name>@<version>` | Hugging Face dataset repository at a tag, branch or commit |
+| `<owner>/<name>@<version>` | Hugging Face dataset repository at a tag, branch or commit, e.g. `allenai/specter-bench@v1.0` |
 | `hf://datasets/<owner>/<name>[@<version>]` | the same; the version defaults to `main` |
 | a local directory, `file://` or `http(s)://` prefix | a release copied elsewhere (also what the tests use) |
 | `s3://` prefix | mirrored with the AWS CLI, for sharing inside an organization with bucket access |
