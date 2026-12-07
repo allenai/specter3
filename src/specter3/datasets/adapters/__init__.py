@@ -175,6 +175,7 @@ BUILTIN_MODULES = tuple(
         "lrbench",
         "mesh",
         "nfcorpus",
+        "patenteb",
         "scidocs",
         "trec_biogen",
         "trec_covid",

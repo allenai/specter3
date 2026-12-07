@@ -67,6 +67,50 @@ def _is_remote(url: str) -> bool:
     return urllib.parse.urlparse(url).scheme in ("http", "https")
 
 
+HF_PREFIX = "hf://datasets/"
+
+
+def hf_dataset_file(repo_id: str, revision: str, path: str) -> str:
+    """A file of a Hugging Face dataset repository at a pinned revision.
+
+    Fetched with ``huggingface_hub`` and the user's login (``hf auth login`` or
+    ``HF_TOKEN``), so gated datasets work once the user accepted their terms.
+    """
+    return f"{HF_PREFIX}{repo_id}@{revision}/{path}"
+
+
+def _download_hf(url: str, directory: Path) -> Path:
+    # hf://datasets/<owner>/<name>@<revision>/<path>
+    owner, _, rest = url[len(HF_PREFIX):].partition("/")
+    name_and_revision, _, path = rest.partition("/")
+    name, _, revision = name_and_revision.partition("@")
+    repo_id = f"{owner}/{name}"
+    if not (owner and name and revision and path):
+        raise DownloadError(f"{url}: expected hf://datasets/<owner>/<name>@<revision>/<path>")
+    try:
+        from huggingface_hub import hf_hub_download
+        from huggingface_hub.utils import GatedRepoError, HfHubHTTPError
+    except ImportError as error:  # pragma: no cover - a declared dependency
+        raise DownloadError(f"{url}: huggingface_hub is not installed") from error
+    try:
+        return Path(
+            hf_hub_download(
+                repo_id=repo_id,
+                filename=path,
+                repo_type="dataset",
+                revision=revision,
+                local_dir=directory,
+            )
+        )
+    except GatedRepoError as error:
+        raise DownloadError(
+            f"{repo_id} is gated: accept its terms at https://huggingface.co/datasets/{repo_id} "
+            "and log in with that account (`hf auth login`, or set HF_TOKEN)"
+        ) from error
+    except HfHubHTTPError as error:
+        raise DownloadError(f"{url}: {error}; rerun to resume") from error
+
+
 def _local_path(url: str) -> Path:
     parsed = urllib.parse.urlparse(url)
     if parsed.scheme == "file":
@@ -190,6 +234,11 @@ def fetch(
             return target
         except ChecksumMismatch:
             target.unlink()
+    if spec.url.startswith(HF_PREFIX):
+        local = _download_hf(spec.url, target.parent / ".hf")
+        verify(local, spec)
+        shutil.copyfile(local, target)
+        return target
     if not _is_remote(spec.url):
         source = _local_path(spec.url)
         if not source.exists():

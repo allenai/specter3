@@ -51,6 +51,10 @@ While the release repository is private, the tool uses the Hugging Face token fr
 `hf auth login` (`huggingface-cli login` with older `huggingface_hub` versions). Without access, the
 Hub reports the repository as not found, and the tool says to log in.
 
+The same login is used for upstream files on the Hub. Some of them (PatenTEB) are gated: accept the
+dataset's terms on its huggingface.co page with that account first, or `pull` fails for that part with
+a message naming the page.
+
 ### Caching and resuming
 
 Every file is fetched into the cache once and checked against the release manifest; a verified cached
@@ -221,6 +225,7 @@ if you named it) with an upgrade hint.
 | `gsrm` | `filtering_queue_gsrm_v1` | [goldstandard-reviewer-paper-match](https://github.com/niharshah/goldstandard-reviewer-paper-match) at `00296730`; only the paper JSON files named by the manifest are downloaded | exact | Ratings CC BY 4.0; papers under Semantic Scholar terms |
 | `lrbench` | `filtering_queue_lrbench_pc_v1`, `filtering_queue_lrbench_rc_v1` | [Gnociew/LR-bench](https://huggingface.co/datasets/Gnociew/LR-bench) at `6b950b4a`, SHA-256 pinned | exact | None declared upstream |
 | `trec_covid` | `trec_covid` | BEIR `trec-covid.zip` (CORD-19 documents), SHA-256 pinned | exact | NIST terms; CORD-19 documents under their sources' terms |
+| `patenteb` | `patenteb_effect2full`, `patenteb_effect2substance`, `patenteb_problem2full`, `patenteb_problem2solution`, `patenteb_retrieval_in`, `patenteb_retrieval_mixed`, `patenteb_retrieval_out`, `patenteb_title2full` | each task's `test/data.parquet` in the **gated** Hugging Face dataset `datalyes/<task>` ([PatenTEB collection](https://huggingface.co/collections/datalyes/patenteb-evaluation-benchmark-tasks)), pinned revision and SHA-256; only the pulled task's file is downloaded | exact | CC BY-NC-SA 4.0 |
 | `mesh` | `filtering_queue_mesh_v8b_v2`, `filtering_queue_mesh_v8j_v2` | Live PubMed MEDLINE records (NCBI EFetch) | **derived**: same splits, labels and candidates, but document text comes from PubMed rather than the internal Semantic Scholar text, and ids carry MeSH descriptor ids without heading names (`mesh_pos[D007333]`) | PubMed terms |
 
 When the original host of a checksum-pinned file fails or serves different bytes, the tool falls back
