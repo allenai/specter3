@@ -6,7 +6,7 @@
     python scripts/evaluate.py --model specter3-base --sets test --compress     # truncated and binary embeddings
     python scripts/evaluate.py --model baselines --sets dev,test --rerankers
 
---model takes a name or group (specter3, baselines, late, rerankers) from configs/eval/models.yaml, or any Sentence Transformers id.
+--model takes a name or group (specter3, baselines, rerankers) from configs/eval/models.yaml, or any Sentence Transformers id.
 --sets takes dev, test, or <split>:<name> from configs/eval/sets.yaml. Results are written to <out>/<model>/ and reused on a rerun.
 """
 from __future__ import annotations
@@ -102,7 +102,7 @@ def main():
     kind = "retrieval" if a.retrieval else "ranking"
     missing = []
     for name, spec in models.select_models(a.model, a.rerankers).items():
-        if a.retrieval and spec.get("loader") in ("cross_encoder", "late"):
+        if a.retrieval and spec.get("loader") == "cross_encoder":
             continue
         print(f"[{name}] {spec['id']}", flush=True)
         loaded = []

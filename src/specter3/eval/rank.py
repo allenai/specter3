@@ -5,7 +5,7 @@ import numpy as np
 
 from specter3.eval import metrics
 from specter3.eval.data import MAX_PARTS, load_ranking, load_retrieval, split_parts
-from specter3.eval.models import Embedder, Late, prefixes
+from specter3.eval.models import Embedder, prefixes
 
 
 def variants(spec: dict, compress: bool) -> list[str]:
@@ -44,20 +44,6 @@ def rank_set(model, s: dict, split: str, compress: bool = False) -> dict:
     is_list = bool(s.get("list"))
     parts = split_parts if is_list else (lambda t: [t])
     items = [([qp + a for a in parts(r["query"])], [[dp + p for p in parts(c)] for c in r["pos"] + r["neg"]]) for r in rows]
-    if isinstance(model, Late):
-        qi = {a: i for i, a in enumerate(dict.fromkeys(a for q, _ in items for a in q))}
-        di = {p: i for i, p in enumerate(dict.fromkeys(p for _, cands in items for c in cands for p in c))}
-        model.encode(list(qi), list(di))
-        per = []
-        for r, (q, cands) in zip(rows, items):
-            if is_list:   # scores of different query parts are compared, so MaxSim is averaged over the query's tokens
-                sim = np.stack([model.sim(qi[a], [di[p] for c in cands for p in c], mean=True) for a in q])
-                ends = np.cumsum([len(c) for c in cands])
-                scores = [metrics.top3(sim[:, e - len(c):e]) for c, e in zip(cands, ends)]
-            else:
-                scores = model.sim(qi[q[0]], [di[c[0]] for c in cands]).tolist()
-            per.append({"qid": r["qid"], **metrics.ranking_metrics(scores, len(r["pos"]))})
-        return {"full": {"metrics": metrics.mean(per), "rows": per}}
     if not isinstance(model, Embedder):
         pairs = list(dict.fromkeys((a, p) for q, cands in items for c in cands for a in q for p in c))
         score = dict(zip(pairs, model.score(pairs).tolist()))

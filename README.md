@@ -11,14 +11,12 @@ Data: [`allenai/specter-bench`](https://huggingface.co/datasets/allenai/specter-
 | Path | Contents |
 |---|---|
 | `src/specter3/` | Training package: config, data loading, GIST-style contrastive loss with reranker distillation and Matryoshka training, samplers, in-training evaluation |
-| `src/specter3/late_interaction/` | MaxSim scoring for the late-interaction (multi-vector) models |
 | `src/specter3/datasets/` | `specter3-datasets` CLI: downloads the data release and rebuilds its ids-only parts ([reference](docs/datasets.md)) |
 | `scripts/train.py` | Training entry point: `python scripts/train.py configs/train/specter3-base.yaml` |
 | `configs/train/` | Training configurations: the three released models, the recipe ladder, and the ablations as command-line overrides (see its README) |
 | `src/specter3/eval/` | Evaluation package: set and model lists, ranking, whole-corpus retrieval, compression, metrics |
 | `scripts/evaluate.py` | Evaluation entry point: `python scripts/evaluate.py --model specter3-base --sets test` |
 | `configs/eval/` | The 28 development and 54 test sets (`sets.yaml`), the models of the report (`models.yaml`), and the report's per-set values for the released models (`expected.json`) |
-| `late_interaction/` | Training of the late-interaction (multi-vector) model on the same training data |
 | `filter/` | ModernBERT false-negative filter: fine-tuning and threshold selection |
 | `configs/filter/` | Configuration of the released ModernBERT filter run |
 | `labeling/` | Labelling prompts: Gemini (filter training labels) and GPT (development and test relabelling) |
@@ -34,13 +32,7 @@ pip install -e ".[datasets,scirepeval]"
 pip install --no-build-isolation flash-attn==2.7.4.post1 deepspeed    # training only
 ```
 
-The late-interaction model (training, and `--model late` in evaluation) needs a newer Sentence Transformers than the
-dense trainer pins. Use a second environment:
-
-```bash
-python -m venv late-env && late-env/bin/pip install -e ".[datasets]"
-late-env/bin/pip install -U "sentence-transformers>=6.2" flash-linear-attention pillow torch==2.6.0 torchvision==0.21.0
-```
+Code for the late-interaction model (SPECTER3-late) is not part of this repository yet.
 
 ## Datasets
 
@@ -125,7 +117,7 @@ python scripts/evaluate.py --model baselines --sets dev,test --rerankers
 python scripts/eval_scirepeval.py --model specter3                     # needs: pip install -e ".[scirepeval]"
 ```
 
-`--model` takes a name or a group (`specter3`, `baselines`, `late`, `rerankers`) from `configs/eval/models.yaml`, or
+`--model` takes a name or a group (`specter3`, `baselines`, `rerankers`) from `configs/eval/models.yaml`, or
 any Sentence Transformers id or local folder (`--model runs/specter3-small`). Results go to `results/<model>/`,
 embeddings are cached in `results/embeddings/<model>/`, and a rerun only computes what is missing; a folder is cached
 under its last two path components, so delete that cache after retraining into the same folder. For the released models
@@ -134,8 +126,7 @@ the script prints the difference from the report's per-set values.
 Each call uses one GPU. To use several, start one call per GPU with a different `--model`
 (`CUDA_VISIBLE_DEVICES=1 python scripts/evaluate.py --model harrier-0.6b ...`); they can share `--out`.
 
-`--model late` (ranking only) runs in the late-interaction environment of Setup. Sets whose data is not in the data
-folder are skipped.
+Sets whose data is not in the data folder are skipped.
 
 ## Training
 
@@ -149,8 +140,7 @@ python scripts/train.py configs/train/specter3-base.yaml training.max_steps=10  
 `runs/<name>/`; `train_recipe.sh` resumes from the newest one. Datasets missing from the data folder are skipped with a
 warning (BELB needs a licensed UMLS copy to build). The release withholds some documents, so 12% of the `citations_mix5`
 rows and 4% of the `search` rows list fewer than 10 negatives; rows with fewer negatives than the config's
-`num_negatives` are not trained on (logged per dataset). SPECTER3-late: see the docstring of
-`late_interaction/train_colbert.py`.
+`num_negatives` are not trained on (logged per dataset).
 
 ## False-negative filter
 

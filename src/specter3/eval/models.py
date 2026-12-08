@@ -178,41 +178,8 @@ class Reranker:
         return out
 
 
-class Late:
-    """Late-interaction (multi-vector) model scored with MaxSim. Needs sentence-transformers >= 6.2."""
-
-    def __init__(self, name: str, spec: dict, device: str = "cuda"):
-        from specter3.late_interaction.scoring import MaxSimScorer
-        self.name, self.spec = name, spec
-        self.scorer = MaxSimScorer(spec["id"], device, batch_size=spec.get("batch_size", 32), doc_max_length=spec.get("max_seq_length", 8192),
-                                   trust_remote_code=spec.get("trust_remote_code", False))
-        self.scorer.set_query_length(spec.get("max_seq_length", 8192))
-
-    def encode(self, queries: list[str], docs: list[str]):
-        import torch
-        batch = self.scorer.batch_size
-        while True:
-            try:
-                self.scorer.encode_queries(queries)
-                self.scorer.encode_documents(docs)
-                break
-            except torch.OutOfMemoryError:
-                self.scorer._release_device_state()
-                if self.scorer.batch_size <= 1:
-                    raise
-                self.scorer.batch_size //= 2
-        self.scorer.batch_size = batch
-
-    def sim(self, query: int, docs: list[int], mean: bool = False) -> np.ndarray:
-        """MaxSim of one encoded query against encoded documents; `mean` divides by the query's token count."""
-        s = self.scorer.score(query, docs).numpy()
-        return s / max(1, self.scorer._q[query].shape[0]) if mean else s
-
-
 def build(name: str, spec: dict, cache_dir: str, device: str = "cuda"):
     loader = spec.get("loader", "st")
-    if loader == "late":
-        return Late(name, spec, device)
     if loader == "cross_encoder":
         return Reranker(name, spec, device)
     return Embedder(name, spec, cache_dir, device)

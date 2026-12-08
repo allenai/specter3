@@ -1,11 +1,10 @@
 # Models of the report tables. `--model` of scripts/evaluate.py takes a name from this file, a group (specter3, baselines,
-# late, rerankers) or any Sentence Transformers model id.
+# rerankers) or any Sentence Transformers model id.
 #   prompts: asymmetric = task instruction on the query, none on symmetric sets; all = on every set; none = never;
 #            patenteb = patembed-large's own prompts on the PatenTEB sets, the task instruction in that style elsewhere
 #   query_prefix / doc_prefix: fixed prefixes the model itself expects
 #   dims: Matryoshka dimensions scored by --compress (first = full size)
-#   loader: st (Sentence Transformers, default), hf (AutoModel with pooling, title/abstract joined by sep), cross_encoder,
-#           late (multi-vector, MaxSim; needs sentence-transformers >= 6.2, see the README)
+#   loader: st (Sentence Transformers, default), hf (AutoModel with pooling, title/abstract joined by sep), cross_encoder
 
 specter3-small:
   id: allenai/specter3-small
@@ -116,23 +115,6 @@ patembed-large-noprompt:
   strip_abstract_label: true
   max_seq_length: 512
 
-specter3-late:
-  id: allenai/specter3-late
-  group: late
-  loader: late
-  prompts: asymmetric
-  trust_remote_code: true
-pplx-late:
-  id: perplexity-ai/pplx-embed-v2-late-0.6b
-  group: late
-  loader: late
-  prompts: none
-lateon:
-  id: lightonai/LateOn
-  group: late
-  loader: late
-  prompts: none
-
 zerank-2:
   id: zeroentropy/zerank-2
   group: rerankers
@@ -141,5 +123,5 @@ zerank-2:
   batch_size: 32
 
 # In the report but not runnable from this file: SPECTER2 (needs the `adapters` package, whose releases all pin
-# transformers 4.x, so it needs its own environment), Qwen3-Embedding-0.6B-academic and
-# pplx-decider (its own code and environment).
+# transformers 4.x, so it needs its own environment), Qwen3-Embedding-0.6B-academic,
+# pplx-decider (its own code and environment) and the late-interaction models (SPECTER3-late, pplx-embed-v2-late, LateOn).
