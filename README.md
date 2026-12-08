@@ -11,12 +11,12 @@ SPECTER-Bench, the benchmark it is trained and evaluated on.
 | Path | Contents |
 |---|---|
 | `src/specter3/` | Training package: config, data loading, GIST-style contrastive loss with reranker distillation and Matryoshka training, samplers, in-training evaluation |
-| `src/specter3/late_interaction/` | MaxSim scoring and datasets for multi-vector evaluation |
+| `src/specter3/late_interaction/` | MaxSim scoring for the late-interaction (multi-vector) models |
 | `scripts/train.py` | Training entry point: `python scripts/train.py configs/train/specter3-base.yaml` |
-| `scripts/eval_late_interaction.py` | Multi-vector evaluation entry point |
 | `configs/train/` | Training configurations: the three released models, the recipe ladder, and the ablations as command-line overrides (see its README) |
-| `evaluation/configs/` | Development, test and haystack set lists; model and checkpoint lists |
-| `evaluation/scripts/` | Evaluation by experiment: ranking (dev, test), whole-corpus retrieval, rerankers, compression, list-wise, late interaction, SciRepEval, overlap audit, results tables |
+| `src/specter3/eval/` | Evaluation package: set and model lists, ranking, whole-corpus retrieval, compression, metrics |
+| `scripts/evaluate.py` | Evaluation entry point: `python scripts/evaluate.py --model specter3-base --sets test` |
+| `configs/eval/` | The 28 development and 54 test sets (`sets.yaml`), the models of the report (`models.yaml`), and the report's per-set values for the released models (`expected.json`) |
 | `late_interaction/` | Fine-tuning of a multi-vector (ColBERT-style) model on the same training data |
 | `filter/` | ModernBERT false-negative filter: fine-tuning and threshold selection |
 | `configs/filter/` | Configuration of the released ModernBERT filter run |
@@ -28,6 +28,25 @@ SPECTER-Bench, the benchmark it is trained and evaluated on.
 ```bash
 uv sync --extra cuda
 ```
+
+## Evaluation
+
+Run from a clone of this repository, with `SPECTER3_DATA` set to the folder holding the data release.
+
+```bash
+python scripts/evaluate.py --model specter3 --sets test                # ranking on the 54 test sets: nDCG@10, MRR
+python scripts/evaluate.py --model specter3 --sets test --retrieval    # whole-corpus retrieval: recall@k
+python scripts/evaluate.py --model specter3 --sets test --compress     # truncated and binary embeddings (also with --retrieval)
+python scripts/evaluate.py --model baselines --sets dev,test --rerankers
+python scripts/eval_scirepeval.py --model specter3                     # needs: pip install -e ".[scirepeval]"
+```
+
+`--model` takes a name or a group (`specter3`, `baselines`, `late`, `rerankers`) from `configs/eval/models.yaml`, or
+any Sentence Transformers id. Results go to `results/<model>/`, embeddings are cached, and a rerun only computes what is
+missing. For the released models the script prints the difference from the report's per-set values.
+
+The late-interaction models (`--model late`, ranking only) need a newer Sentence Transformers than training pins:
+`pip install -U "sentence-transformers>=6.2" flash-linear-attention` in a separate environment.
 
 ## False-negative filter
 

@@ -1,0 +1,144 @@
+# Models of the report tables. `--model` of scripts/evaluate.py takes a name from this file, a group (specter3, baselines,
+# late, rerankers) or any Sentence Transformers model id.
+#   prompts: asymmetric = task instruction on the query, none on symmetric sets; all = on every set; none = never;
+#            patenteb = patembed-large's own prompts on the PatenTEB sets, the task instruction in that style elsewhere
+#   query_prefix / doc_prefix: fixed prefixes the model itself expects
+#   dims: Matryoshka dimensions scored by --compress (first = full size)
+#   loader: st (Sentence Transformers, default), hf (AutoModel with pooling, title/abstract joined by sep), cross_encoder,
+#           late (multi-vector, MaxSim; needs sentence-transformers >= 6.2, see the README)
+
+specter3-small:
+  id: allenai/specter3-small
+  group: specter3
+  prompts: asymmetric
+  dims: [640, 512, 256]
+  attention: eager          # Gemma-3: SDPA returns wrong embeddings for some padded batches
+specter3-base:
+  id: allenai/specter3-base
+  group: specter3
+  prompts: asymmetric
+  dims: [1024, 512, 256]
+specter3-large:
+  id: allenai/specter3-large
+  group: specter3
+  prompts: asymmetric
+  dims: [2560, 1024, 512, 256]
+  batch_size: 16
+  scirepeval_doc_prefix: " "    # scripts/eval_scirepeval.py only
+
+harrier-270m:
+  id: microsoft/harrier-oss-v1-270m
+  group: baselines
+  prompts: all
+  dims: [640, 512, 256]
+  attention: eager
+harrier-0.6b:
+  id: microsoft/harrier-oss-v1-0.6b
+  group: baselines
+  prompts: all
+  dims: [1024, 512, 256]
+qwen3-emb-0.6b:
+  id: Qwen/Qwen3-Embedding-0.6B
+  group: baselines
+  prompts: all
+qwen3-emb-4b:
+  id: Qwen/Qwen3-Embedding-4B
+  group: baselines
+  prompts: all
+  batch_size: 16
+octen-0.6b:
+  id: Octen/Octen-Embedding-0.6B
+  group: baselines
+  prompts: all
+  doc_prefix: " "
+octen-4b:
+  id: Octen/Octen-Embedding-4B
+  group: baselines
+  prompts: all
+  doc_prefix: " "
+  dims: [2560, 1024, 512, 256]
+  batch_size: 16
+mxbai-large:
+  id: mixedbread-ai/mxbai-embed-large-v1
+  group: baselines
+  prompts: none
+  query_prefix: "Represent this sentence for searching relevant passages: "
+  max_seq_length: 512
+denseon:
+  id: lightonai/DenseOn
+  group: baselines
+  prompts: none
+  query_prefix: "query: "
+  doc_prefix: "document: "
+  max_seq_length: 512
+scitbert:
+  id: gebhart/scitbert-2025-ci
+  group: baselines
+  loader: hf
+  prompts: none
+  pooling: mean
+  sep: " {sep} "
+  max_seq_length: 512
+scincl:
+  id: malteos/scincl
+  group: baselines
+  loader: hf
+  prompts: none
+  pooling: cls
+  sep: "{sep}"
+  score: l2                 # raw CLS vectors ranked by Euclidean distance
+  max_seq_length: 512
+paecter:
+  id: mpi-inno-comp/paecter
+  group: baselines
+  loader: hf
+  prompts: none
+  pooling: mean
+  sep: " {sep} "
+  strip_abstract_label: true
+  max_seq_length: 512
+patembed-large:
+  id: datalyes/patembed-large
+  group: baselines
+  loader: hf
+  prompts: patenteb
+  pooling: mean
+  sep: " "
+  strip_abstract_label: true
+  max_seq_length: 512
+patembed-large-noprompt:
+  id: datalyes/patembed-large_no_prompts
+  group: baselines
+  loader: hf
+  prompts: none
+  pooling: mean
+  sep: " "
+  strip_abstract_label: true
+  max_seq_length: 512
+
+specter3-late:
+  id: allenai/specter3-late
+  group: late
+  loader: late
+  prompts: asymmetric
+  trust_remote_code: true
+pplx-late:
+  id: perplexity-ai/pplx-embed-v2-late-0.6b
+  group: late
+  loader: late
+  prompts: none
+lateon:
+  id: lightonai/LateOn
+  group: late
+  loader: late
+  prompts: none
+
+zerank-2:
+  id: zeroentropy/zerank-2
+  group: rerankers
+  loader: cross_encoder
+  prompts: none
+  batch_size: 32
+
+# In the report but not runnable from this file: SPECTER2 (needs the `adapters` package), Qwen3-Embedding-0.6B-academic and
+# pplx-decider (its own code and environment).
