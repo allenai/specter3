@@ -100,6 +100,7 @@ def main():
         set_data_root(a.data)
     sets = select_sets(a.sets)
     kind = "retrieval" if a.retrieval else "ranking"
+    missing = []
     for name, spec in models.select_models(a.model, a.rerankers).items():
         if a.retrieval and spec.get("loader") in ("cross_encoder", "late"):
             continue
@@ -109,6 +110,10 @@ def main():
         results = run(model, name, spec, sets, kind, a.compress, a.out)
         if results:
             summarize(name, sets, results, kind, a.compress)
+        else:
+            missing.append(name)
+    if missing:
+        raise SystemExit(f"nothing was scored for: {', '.join(missing)} (is the data in the data folder?)")
 
 
 if __name__ == "__main__":
