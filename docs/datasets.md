@@ -52,9 +52,21 @@ While the release repository is private, the tool uses the Hugging Face token fr
 `hf auth login` (`huggingface-cli login` with older `huggingface_hub` versions). Without access, the
 Hub reports the repository as not found, and the tool says to log in.
 
-The same login is used for upstream files on the Hub. Some of them (PatenTEB) are gated: accept the
-dataset's terms on its huggingface.co page with that account first, or `pull` fails for that part with
-a message naming the page.
+The same login is used for upstream files on the Hub. Some of them are gated: request access (accept
+the dataset's terms) on each dataset's huggingface.co page with that account first, or `pull` fails for
+that part with a message naming the page. `list` names every gated page and the parts that need it.
+PatenTEB's eight parts each need their own dataset:
+
+| Part | Request access at |
+|---|---|
+| `patenteb_effect2full` | <https://huggingface.co/datasets/datalyes/effect2full> |
+| `patenteb_effect2substance` | <https://huggingface.co/datasets/datalyes/effect2substance> |
+| `patenteb_problem2full` | <https://huggingface.co/datasets/datalyes/problem2full> |
+| `patenteb_problem2solution` | <https://huggingface.co/datasets/datalyes/problem2solution> |
+| `patenteb_retrieval_in` | <https://huggingface.co/datasets/datalyes/retrieval_IN> |
+| `patenteb_retrieval_mixed` | <https://huggingface.co/datasets/datalyes/retrieval_MIXED> |
+| `patenteb_retrieval_out` | <https://huggingface.co/datasets/datalyes/retrieval_OUT> |
+| `patenteb_title2full` | <https://huggingface.co/datasets/datalyes/title2full> |
 
 ### Caching and resuming
 

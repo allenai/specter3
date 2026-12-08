@@ -86,6 +86,23 @@ def test_adapter_fetches_only_its_task_file():
     assert file.sha256 and file.size
 
 
+def test_each_part_names_its_gated_dataset_page():
+    adapter = get_adapter("patenteb")
+    assert adapter.access_pages("patenteb_retrieval_out") == (
+        "https://huggingface.co/datasets/datalyes/retrieval_OUT",
+    )
+    assert adapter.access_pages("patenteb_title2full") == (
+        "https://huggingface.co/datasets/datalyes/title2full",
+    )
+    every = adapter.access_pages("unknown")
+    assert len(every) == 8 and len(set(every)) == 8
+    for part in pt.DATASETS:
+        [page] = adapter.access_pages(part)
+        [file] = adapter.extra_files(SimpleNamespace(dataset=part), [], [])
+        assert file.access_url == page
+        assert file.url.startswith("hf://datasets/" + page.removeprefix("https://huggingface.co/datasets/") + "@")
+
+
 def test_hf_urls_go_through_huggingface_hub(tmp_path, monkeypatch):
     import huggingface_hub
 

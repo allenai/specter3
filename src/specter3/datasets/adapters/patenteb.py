@@ -87,6 +87,11 @@ TASKS: dict[str, tuple[str, str, int, str | None, str | None]] = {
 DATASETS = {f"patenteb_{task.lower()}": task for task in TASKS}
 
 
+def page(task: str) -> str:
+    """The task's Hugging Face dataset page, where the user requests access."""
+    return f"https://huggingface.co/datasets/datalyes/{task}"
+
+
 def upstream(task: str) -> UpstreamFile:
     revision, sha256, size, _, _ = TASKS[task]
     return UpstreamFile(
@@ -97,6 +102,7 @@ def upstream(task: str) -> UpstreamFile:
         url=hf_dataset_file(f"datalyes/{task}", revision, "test/data.parquet"),
         description=f"PatenTEB {task} test set (gated: accept the terms on huggingface.co)",
         license=LICENSE,
+        access_url=page(task),
     )
 
 
@@ -168,6 +174,11 @@ class PatentebAdapter(Adapter):
             "huggingface.co and log in (`hf auth login`) before pulling."
         ),
     )
+
+    def access_pages(self, part: str) -> tuple[str, ...]:
+        # Each part needs its own task's dataset; an unknown part name lists all eight.
+        task = DATASETS.get(part)
+        return (page(task),) if task else tuple(page(name) for name in TASKS)
 
     def extra_files(
         self,
