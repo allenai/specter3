@@ -105,6 +105,7 @@ def score_task(model, name: str, docs: dict, qrels: dict, sep: str | None) -> di
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--model", required=True, help="name, group or model id, as for scripts/evaluate.py")
+    ap.add_argument("--tasks", help="comma-separated subset of the ten tasks (results are then not saved)")
     ap.add_argument("--out", default="results")
     ap.add_argument("--cache", help="embedding cache folder (default: <out>/embeddings)")
     ap.add_argument("--device", default="cuda")
@@ -119,11 +120,13 @@ def main():
                 from transformers import AutoTokenizer
                 sep = AutoTokenizer.from_pretrained(spec["id"]).sep_token
             res = {}
-            for task in TASKS:
+            for task in (a.tasks.split(",") if a.tasks else TASKS):
                 if task not in tasks:
                     tasks[task] = load_task(task, corpora)
                 res[task] = score_task(model, task, *tasks[task], sep)
                 print(f"  {task:30s} map {res[task]['map']:.4f}  ndcg {res[task]['ndcg']:.4f}  ({res[task]['queries']} queries)", flush=True)
+            if a.tasks:
+                continue
             os.makedirs(os.path.dirname(path), exist_ok=True)
             json.dump({"model": spec["id"], "tasks": res}, open(path, "w"), indent=1)
         res = json.load(open(path))["tasks"]

@@ -79,6 +79,7 @@ def _attach_query_groups(ds: Dataset, spec_name: str) -> Dataset:
     lab = [[float(g)] + ([float(x) for x in old[k]] if old is not None else [float("nan")] * n_cand) for k, g in enumerate(gids)]
     ds = ds.remove_columns([c for c in ("qgroup", "label") if c in ds.column_names]).add_column("label", lab)
     logger.info("[%s] gist_mask_same_query: %d rows across %d query groups (group id prepended to label)", spec_name, len(ds), len(idx))
+    return ds
 
 
 def _map_and_shuffle(table, build_rows, spec_name: str, seed: int) -> Dataset:

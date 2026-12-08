@@ -3,8 +3,8 @@
 Training and evaluation code for SPECTER3, a family of embedding models for scientific papers and patents, and for
 SPECTER-Bench, the benchmark it is trained and evaluated on.
 
-> Status: initial import. The code is copied from the internal development repository and still refers to internal
-> storage paths; datasets will be read from the Hugging Face Hub.
+Models: [`allenai/specter3-small`, `-base`, `-large`, `-late`](https://huggingface.co/collections/allenai/specter3).
+Data: [`allenai/specter-bench`](https://huggingface.co/datasets/allenai/specter-bench).
 
 ## Layout
 
@@ -18,7 +18,7 @@ SPECTER-Bench, the benchmark it is trained and evaluated on.
 | `src/specter3/eval/` | Evaluation package: set and model lists, ranking, whole-corpus retrieval, compression, metrics |
 | `scripts/evaluate.py` | Evaluation entry point: `python scripts/evaluate.py --model specter3-base --sets test` |
 | `configs/eval/` | The 28 development and 54 test sets (`sets.yaml`), the models of the report (`models.yaml`), and the report's per-set values for the released models (`expected.json`) |
-| `late_interaction/` | Fine-tuning of a multi-vector (ColBERT-style) model on the same training data |
+| `late_interaction/` | Training of the late-interaction (multi-vector) model on the same training data |
 | `filter/` | ModernBERT false-negative filter: fine-tuning and threshold selection |
 | `configs/filter/` | Configuration of the released ModernBERT filter run |
 | `labeling/` | Labelling prompts: Gemini (filter training labels) and GPT (development and test relabelling) |
@@ -26,9 +26,16 @@ SPECTER-Bench, the benchmark it is trained and evaluated on.
 
 ## Setup
 
+Python 3.11+ and a CUDA GPU. From a clone of this repository:
+
 ```bash
-uv sync --extra cuda
+pip install -e ".[datasets,scirepeval]"
+pip install --no-build-isolation flash-attn==2.7.4.post1 deepspeed    # training only
 ```
+
+The late-interaction model (training, and `--model late` in evaluation) needs a newer Sentence Transformers than the
+dense trainer pins. Use a second environment: the same install, then
+`pip install -U "sentence-transformers>=6.2" flash-linear-attention`.
 
 ## Datasets
 
@@ -91,8 +98,21 @@ python scripts/eval_scirepeval.py --model specter3                     # needs: 
 any Sentence Transformers id. Results go to `results/<model>/`, embeddings are cached, and a rerun only computes what is
 missing. For the released models the script prints the difference from the report's per-set values.
 
-The late-interaction models (`--model late`, ranking only) need a newer Sentence Transformers than training pins:
-`pip install -U "sentence-transformers>=6.2" flash-linear-attention` in a separate environment.
+`--model late` (ranking only) runs in the late-interaction environment of Setup. Sets whose data is not in the data
+folder are skipped.
+
+## Training
+
+```bash
+export SPECTER3_DATA=./specter3_data
+bash scripts/train_recipe.sh configs/train/specter3-small.yaml     # 4 GPUs; NPROC=8 for specter3-large
+python scripts/train.py configs/train/specter3-base.yaml training.max_steps=10    # single process, any key=value override
+```
+
+`configs/train/README.md` maps the report's recipe ladder and ablations to configs and overrides. Checkpoints go to
+`runs/<name>/`; `train_recipe.sh` resumes from the newest one. Datasets missing from the data folder are skipped with a
+warning (BELB needs a licensed UMLS copy to build). SPECTER3-late: see the docstring of
+`late_interaction/train_colbert.py`.
 
 ## False-negative filter
 
