@@ -38,7 +38,8 @@ def select_models(which: str, rerankers: bool = False) -> dict[str, dict]:
         elif item in known:
             out[item] = known[item]
         else:
-            out[os.path.basename(item.rstrip("/"))] = {"id": item, "prompts": "all"}
+            name = "__".join(item.rstrip("/").split("/")[-2:])   # runs/specter3-small -> runs__specter3-small: never a listed model's name
+            out[name] = {"id": item, "prompts": "all"}
     if rerankers:
         out.update({n: s for n, s in known.items() if s.get("group") == "rerankers"})
     return out

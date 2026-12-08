@@ -126,8 +126,13 @@ python scripts/eval_scirepeval.py --model specter3                     # needs: 
 ```
 
 `--model` takes a name or a group (`specter3`, `baselines`, `late`, `rerankers`) from `configs/eval/models.yaml`, or
-any Sentence Transformers id. Results go to `results/<model>/`, embeddings are cached, and a rerun only computes what is
-missing. For the released models the script prints the difference from the report's per-set values.
+any Sentence Transformers id or local folder (`--model runs/specter3-small`). Results go to `results/<model>/`,
+embeddings are cached in `results/embeddings/<model>/`, and a rerun only computes what is missing; a folder is cached
+under its last two path components, so delete that cache after retraining into the same folder. For the released models
+the script prints the difference from the report's per-set values.
+
+Each call uses one GPU. To use several, start one call per GPU with a different `--model`
+(`CUDA_VISIBLE_DEVICES=1 python scripts/evaluate.py --model harrier-0.6b ...`); they can share `--out`.
 
 `--model late` (ranking only) runs in the late-interaction environment of Setup. Sets whose data is not in the data
 folder are skipped.
@@ -137,7 +142,7 @@ folder are skipped.
 ```bash
 export SPECTER3_DATA=./specter3_data
 bash scripts/train_recipe.sh configs/train/specter3-small.yaml     # 4 GPUs; NPROC=8 for specter3-large
-python scripts/train.py configs/train/specter3-base.yaml training.max_steps=10    # single process, any key=value override
+python scripts/train.py configs/train/specter3-base.yaml training.max_steps=10    # single process on one GPU, any key=value override
 ```
 
 `configs/train/README.md` maps the report's recipe ladder and ablations to configs and overrides. Checkpoints go to

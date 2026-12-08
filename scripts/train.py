@@ -17,6 +17,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
+if "LOCAL_RANK" not in os.environ:   # not under torchrun: use one GPU (the trainer would otherwise wrap the model in DataParallel)
+    os.environ.setdefault("CUDA_VISIBLE_DEVICES", "0")
+
 import torch
 from accelerate import PartialState
 from sentence_transformers.sentence_transformer import SentenceTransformer
