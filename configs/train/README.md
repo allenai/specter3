@@ -55,6 +55,3 @@ python scripts/train.py configs/train/ladder/L6_reranker_distillation.yaml \
 | Spread-out regulariser (GOR) | base | `loss.gist_spread_weight=1.0` |
 | QUARTO | base | `loss.gist_spread_weight=1.0 loss.gist_quarto_ref=256` |
 | Binary quantisation-aware training | base | `loss.gist_mrl_binary=true` |
-
-Not reproducible from the release, because they need training rows or teacher scores that are not part of it:
-teacher choice, the other prompt variants, S2AND training format, long-context training and the staged finish.
