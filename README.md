@@ -3,9 +3,6 @@
 Training and evaluation code for SPECTER3, a family of embedding models for scientific papers and patents, and for
 SPECTER-Bench, the benchmark it is trained and evaluated on.
 
-> Status: initial import. The code is copied from the internal development repository and still refers to internal
-> storage paths; datasets will be read from the Hugging Face Hub.
-
 ## Layout
 
 | Path | Contents |
