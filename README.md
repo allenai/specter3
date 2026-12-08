@@ -35,7 +35,7 @@ pip install --no-build-isolation flash-attn==2.7.4.post1 deepspeed    # training
 
 The late-interaction model (training, and `--model late` in evaluation) needs a newer Sentence Transformers than the
 dense trainer pins. Use a second environment: the same install, then
-`pip install -U "sentence-transformers>=6.2" flash-linear-attention`.
+`pip install -U "sentence-transformers>=6.2" flash-linear-attention pillow torch==2.6.0 torchvision==0.21.0`.
 
 ## Datasets
 
