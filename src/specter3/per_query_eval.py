@@ -1,6 +1,6 @@
 """Eval evaluators with a shared, full-depth metric surface.
 
-All three evaluators emit the SAME metrics and CSV layout so the WandB callback,
+Both evaluators emit the SAME metrics and CSV layout so the WandB callback,
 collation script and report code treat them identically. Metrics:
 
   - mrr        : mean reciprocal rank of the first relevant doc over ALL
@@ -13,9 +13,7 @@ collation script and report code treat them identically. Metrics:
   - map@k      : standard cutoff MAP.
 
 `PerQueryRerankingEvaluator` ranks each query only against its own candidates
-(scirepeval IREvaluator semantics — mesh/citation/etc.). `CorpusRetrievalEvaluator`
-pools every distinct candidate across the split into one corpus and ranks each
-query against the whole corpus (patenteb/statement/semcse). `ReviewerMatchEvaluator`
+(scirepeval IREvaluator semantics — mesh/citation/etc.). `ReviewerMatchEvaluator`
 (list mode) scores each reviewer-profile candidate by a top-3 aggregate over
 anchor x candidate paper pairwise sims and uses the graded labels for nDCG.
 """
@@ -167,8 +165,6 @@ class PerQueryRerankingEvaluator(RerankingEvaluator):
         query_prompt: str | None = None,
         query_type: str | None = None,
         candidate_type: str | None = None,
-        subset_name: str | None = None,
-        subset_idx: list[int] | None = None,
     ):
         super().__init__(
             samples=samples,
@@ -189,22 +185,12 @@ class PerQueryRerankingEvaluator(RerankingEvaluator):
         self.query_prompt = query_prompt
         self.query_type = query_type
         self.candidate_type = candidate_type
-        # Optional dataset-TAG subset: sample indices whose queries carry the tag. Its
-        # metrics are emitted alongside the full set's under a `{subset_name}_` prefix,
-        # aggregated from the same per-query scores. Never the primary metric, so it
-        # stays out of checkpoint selection.
-        self.subset_name = subset_name
-        self.subset_idx = list(subset_idx) if subset_idx else None
         self.primary_metric = f"{score_function_name}_ndcg@{max(self.ndcg_at_k)}"
         self.csv_file = self.csv_prefix + (f"_{name}" if name else "") + "_results.csv"
         self.csv_headers = ["epoch", "steps"] + self._metric_keys()
 
     def _metric_keys(self) -> list[str]:
-        keys = _ordered_metric_keys(self.score_function_name, self.ndcg_at_k, self.map_at_k,
-                                    self.recall_at_k)
-        if self.subset_idx:
-            keys += [f"{self.subset_name}_{k}" for k in keys]
-        return keys
+        return _ordered_metric_keys(self.score_function_name, self.ndcg_at_k, self.map_at_k, self.recall_at_k)
 
     def __call__(self, model, output_path: str | None = None, epoch: int = -1, steps: int = -1) -> dict:
         out = self._compute_per_query_scores(model)
@@ -214,13 +200,6 @@ class PerQueryRerankingEvaluator(RerankingEvaluator):
         logger.info("PerQueryRerankingEvaluator(%s): queries=%d  mrr=%.4f  mean_rank=%.2f  ndcg@%d=%.4f",
                     self.name, len(self.samples), metrics[f"{sf}_mrr"], metrics[f"{sf}_mean_rank"],
                     ndcg_max, metrics[f"{sf}_ndcg@{ndcg_max}"])
-        if self.subset_idx:
-            sub = _means(out, sf, self.ndcg_at_k, self.map_at_k, self.recall_at_k,
-                         idx=self.subset_idx)
-            metrics.update({f"{self.subset_name}_{k}": v for k, v in sub.items()})
-            logger.info("  subset %s: queries=%d/%d  ndcg@%d=%.4f",
-                        self.subset_name, len(self.subset_idx), len(self.samples),
-                        ndcg_max, sub[f"{sf}_ndcg@{ndcg_max}"])
         if output_path and self.write_csv:
             _write_uniform_csv(output_path, self.csv_file, self.csv_headers,
                                self._metric_keys(), metrics, epoch, steps)
@@ -248,79 +227,6 @@ class PerQueryRerankingEvaluator(RerankingEvaluator):
             ranked = [is_rel[i] for i in order]  # full ranking over this query's candidates
             _accumulate_ranked_metrics(out, ranked, n_pos, self.ndcg_at_k, self.map_at_k, recall_at_k=self.recall_at_k)
         return out
-
-
-class CorpusRetrievalEvaluator(RerankingEvaluator):
-    """Each query ranked against the whole pooled split corpus (relevant = its positives)."""
-
-    csv_prefix = "CorpusRetrieval"
-
-    def __init__(self, queries: dict, corpus: dict, relevant_docs: dict, *,
-                 name: str = "", ndcg_at_k: Iterable[int] = (1, 10, 100),
-                 map_at_k: Iterable[int] = (10, 100), score_function_name: str = "cosine",
-                 write_csv: bool = True, similarity_fct: Callable = cos_sim,
-                 batch_size: int = 64, show_progress_bar: bool = False, query_batch: int = 256,
-                 query_prompt: str | None = None, query_type: str | None = None,
-                 candidate_type: str | None = None):
-        super().__init__(
-            samples=[{"query": "_", "positive": ["_"], "negative": ["_"]}],
-            at_k=max(ndcg_at_k), name=name, write_csv=False, similarity_fct=similarity_fct,
-            batch_size=batch_size, show_progress_bar=show_progress_bar,
-        )
-        self.query_prompt = query_prompt
-        self.query_type = query_type
-        self.candidate_type = candidate_type
-        self.qids = list(queries.keys())
-        self.query_texts = [queries[q] for q in self.qids]
-        self.cids = list(corpus.keys())
-        self.corpus_texts = [corpus[c] for c in self.cids]
-        self._cid_to_idx = {c: i for i, c in enumerate(self.cids)}
-        self.relevant_docs = relevant_docs
-        self.ndcg_at_k = list(ndcg_at_k)
-        self.map_at_k = list(map_at_k)
-        self.score_function_name = score_function_name
-        self.write_csv = write_csv
-        self.query_batch = query_batch
-        self.primary_metric = f"{score_function_name}_ndcg@{max(self.ndcg_at_k)}"
-        self.csv_file = self.csv_prefix + (f"_{name}" if name else "") + "_results.csv"
-        self.csv_headers = ["epoch", "steps"] + self._metric_keys()
-
-    def _metric_keys(self) -> list[str]:
-        return _ordered_metric_keys(self.score_function_name, self.ndcg_at_k, self.map_at_k)
-
-    def __call__(self, model, output_path: str | None = None, epoch: int = -1, steps: int = -1) -> dict:
-        q_emb = self.embed_inputs(model, [format_query(self.query_prompt, self.query_type, t) for t in self.query_texts],
-                                  encode_fn_name="query", show_progress_bar=self.show_progress_bar)
-        d_emb = self.embed_inputs(model, [format_doc(self.query_prompt, self.candidate_type, t) for t in self.corpus_texts],
-                                  encode_fn_name="document", show_progress_bar=self.show_progress_bar)
-        out = _empty_out(self.ndcg_at_k, self.map_at_k)
-        C = d_emb.shape[0]
-        topk = min(max(self.ndcg_at_k + self.map_at_k + [1]), C)
-        for s in range(0, len(self.qids), self.query_batch):
-            sims = self.similarity_fct(q_emb[s:s + self.query_batch], d_emb)  # [b, C]
-            top_idx = torch.topk(sims, k=topk, dim=1).indices.cpu().tolist()
-            for j in range(sims.shape[0]):
-                qid = self.qids[s + j]
-                rel = {self._cid_to_idx[d] for d in self.relevant_docs[qid] if d in self._cid_to_idx}
-                if not rel:
-                    continue
-                best = sims[j, list(rel)].max()
-                first_rank = int((sims[j] > best).sum().item()) + 1  # full-depth rank of best relevant
-                ranked = [1 if idx in rel else 0 for idx in top_idx[j]]  # top-k relevance for ndcg/map
-                _accumulate_ranked_metrics(out, ranked, len(rel), self.ndcg_at_k, self.map_at_k,
-                                           first_rank=first_rank)
-        sf = self.score_function_name
-        metrics = _means(out, sf, self.ndcg_at_k, self.map_at_k)
-        ndcg_max = max(self.ndcg_at_k)
-        logger.info("CorpusRetrievalEvaluator(%s): queries=%d corpus=%d  mrr=%.4f  mean_rank=%.2f  ndcg@%d=%.4f",
-                    self.name, len(self.qids), C, metrics[f"{sf}_mrr"], metrics[f"{sf}_mean_rank"],
-                    ndcg_max, metrics[f"{sf}_ndcg@{ndcg_max}"])
-        if output_path and self.write_csv:
-            _write_uniform_csv(output_path, self.csv_file, self.csv_headers,
-                               self._metric_keys(), metrics, epoch, steps)
-        metrics = self.prefix_name_to_metrics(metrics, self.name)
-        self.store_metrics_in_model_card_data(model, metrics, epoch, steps)
-        return metrics
 
 
 class ReviewerMatchEvaluator(PerQueryRerankingEvaluator):

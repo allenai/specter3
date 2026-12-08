@@ -1,0 +1,10 @@
+base: specter3-base.yaml
+model:
+  name: microsoft/harrier-oss-v1-270m
+loss:
+  gist_mrl_dims: [256, 512, 640]
+training:
+  output_dir: runs/specter3-small
+wandb:
+  run_name: specter3-small
+  run_group: specter3-small

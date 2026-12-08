@@ -12,12 +12,9 @@ SPECTER-Bench, the benchmark it is trained and evaluated on.
 |---|---|
 | `src/specter3/` | Training package: config, data loading, GIST-style contrastive loss with reranker distillation and Matryoshka training, samplers, in-training evaluation |
 | `src/specter3/late_interaction/` | MaxSim scoring and datasets for multi-vector evaluation |
-| `scripts/train.py` | Training entry point: `python scripts/train.py configs/train/specter3/specter3-base.yaml` |
+| `scripts/train.py` | Training entry point: `python scripts/train.py configs/train/specter3-base.yaml` |
 | `scripts/eval_late_interaction.py` | Multi-vector evaluation entry point |
-| `configs/train/specter3/` | The three released models (small, base, large) |
-| `configs/train/ladder/` | Recipe ladder L1-L6 |
-| `configs/train/ablations/` | Ablation runs: negatives, guide masking, teacher choice, prompts, LoRA, distillation, compression, S2AND format, long context, staged finish, abstractions |
-| `data_prep/` | Builders of the training row selections and teacher (zerank-2) scores |
+| `configs/train/` | Training configurations: the three released models, the recipe ladder, and the ablations as command-line overrides (see its README) |
 | `evaluation/configs/` | Development, test and haystack set lists; model and checkpoint lists |
 | `evaluation/scripts/` | Evaluation by experiment: ranking (dev, test), whole-corpus retrieval, rerankers, compression, list-wise, late interaction, SciRepEval, overlap audit, results tables |
 | `late_interaction/` | Fine-tuning of a multi-vector (ColBERT-style) model on the same training data |

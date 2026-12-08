@@ -1,91 +1,14 @@
-"""Training-time hooks for sentence-transformers' CachedGISTEmbedLoss: an
-optional score-sniffing hook that buffers ``scores``-tensor summaries via
-``sys.monitoring`` (3.12+), and the wandb callback that drains those buffers and
-logs them. 
-"""
+"""The wandb callback used by scripts/train.py: logs the resolved config and the buffered loss diagnostics."""
 
 from __future__ import annotations
 
-import logging
 import os
-import sys
 from dataclasses import asdict
-
-import torch
 
 from transformers.integrations import WandbCallback
 
-from sentence_transformers.sentence_transformer.losses import cached_gist_embed
-
 from specter3.config import Config
-from specter3 import diagnostics
-from specter3.diagnostics import (
-    _DIAGNOSTIC_BUFFER,
-    _EVAL_DIAGNOSTIC_BUFFER,
-    drain,
-    score_block_cosines,
-    score_block_layout,
-    score_block_masses,
-)
-
-logger = logging.getLogger("specter3")
-
-
-def _find_scores_target_line() -> int | None:
-    """Locate the `scores = scores / self.temperature` line inside calculate_loss."""
-    import inspect
-
-    src, start = inspect.getsourcelines(
-        cached_gist_embed.CachedGISTEmbedLoss.calculate_loss
-    )
-    for offset, text in enumerate(src):
-        stripped = text.strip()
-        if stripped.startswith("scores = scores / self.temperature"):
-            return start + offset
-    return None
-
-
-def enable_scores_sniffing():
-    target_line = _find_scores_target_line()
-    if target_line is None:
-        logger.warning(
-            "enable_scores_sniffing: could not locate the "
-            "'scores = scores / self.temperature' line in calculate_loss; "
-            "sniffing disabled (library may have changed)."
-        )
-        return
-
-    mon = sys.monitoring
-    tool_id = mon.DEBUGGER_ID
-    mon.use_tool_id(tool_id, "gist_scores_sniff")
-
-    code = cached_gist_embed.CachedGISTEmbedLoss.calculate_loss.__code__
-
-    def on_line(code_obj, line_no):
-        if line_no != target_line:
-            return mon.DISABLE  # interpreter stops calling us for other lines
-        frame = sys._getframe(1)
-        f = frame.f_locals
-        raw_scores = f.get("scores")
-        if not isinstance(raw_scores, torch.Tensor):
-            return
-        self = f.get("self")
-        scores = raw_scores / self.temperature
-        candidates = f.get("candidates")
-        batch_size = f.get("batch_size")
-        offset = f.get("offset", 0)
-        begin = f.get("begin", 0)
-        if self is None or candidates is None or batch_size is None:
-            return
-
-        blocks = score_block_layout(self, candidates, batch_size)
-        stats = score_block_masses(scores, blocks, offset, begin)
-        stats.update(score_block_cosines(raw_scores, blocks, offset, begin))
-        diagnostics.append_stats(stats)
-
-    mon.register_callback(tool_id, mon.events.LINE, on_line)
-    mon.set_local_events(tool_id, code, mon.events.LINE)
-    logger.info("GIST scores sniffing enabled (target line %d).", target_line)
+from specter3.diagnostics import _DIAGNOSTIC_BUFFER, _EVAL_DIAGNOSTIC_BUFFER, drain
 
 
 class Specter3WandbCallback(WandbCallback):

@@ -1,0 +1,385 @@
+model:
+  dropout: 0.1
+  max_seq_length: 4096
+  name: microsoft/harrier-oss-v1-0.6b
+  use_flash_attention: true
+loss:
+  name: gist
+  gist_temperature: 0.05
+  gist_mini_batch_size: 32
+  gist_cached: false
+  gist_contrast_anchors: false
+  gist_contrast_positives: false
+  gist_margin_strategy: absolute
+  gist_mask_explicit_negs: false
+  gist_mask_same_query: true
+  log_loss_diagnostics: true
+  gist_guide: null
+  gist_margin: -10.0
+  gist_distill_weight: 1.0
+  gist_distill_teacher_temp: 2.0
+  gist_distill_student_temp: 0.05
+  gist_mrl_dims:
+  - 256
+  - 512
+  - 1024
+data:
+  multi_dataset_sampler: proportional_rank_synced
+  datasets:
+  - name: abstractive_descriptions_train
+    path: abstractive_descriptions/train
+    split: train
+    num_positives: all
+    num_negatives: 10
+    prompt: Given a query that uses an abstractive description or high level group term, find passages from scientific papers that answer the query and match any concrete entity of the group.
+    dataset_setting: abstractive_descriptions
+    row_selection_path: abstractive_descriptions/train/training_rows.parquet
+  - name: citations_mix5_train
+    path: citations_mix5/train
+    split: train
+    num_positives: all
+    num_negatives: 10
+    dataset_setting: citation_triplets_mix5_no_threshold
+    row_selection_path: citations_mix5/train/training_rows.parquet
+  - name: search_train
+    path: search/train
+    split: train
+    num_positives: all
+    num_negatives: 10
+    prompt: Given a query, find relevant scientific papers using their title and abstract.
+    dataset_setting: search
+    row_selection_path: search/train/training_rows.parquet
+  - name: qasper_evidence_reranking_train
+    path: qasper_evidence_reranking/train
+    split: train
+    num_positives: all
+    num_negatives: 10
+    prompt: Given a question about a scientific paper, find passages from the paper that provide evidence for its answer.
+    dataset_setting: qasper_evidence_reranking
+    row_selection_path: qasper_evidence_reranking/train/training_rows.parquet
+  - name: patent_citations_train
+    path: patent_citations/train
+    split: train
+    num_positives: all
+    num_negatives: 10
+    dataset_setting: citation_triplets_patents_mix5_no_threshold
+    row_selection_path: patent_citations/train/training_rows.parquet
+  - name: patentmatch_train
+    path: patentmatch/train
+    split: train
+    num_positives: all
+    num_negatives: 10
+    prompt: Given a claim from a patent application, find passages from other patents that support or refute it.
+    dataset_setting: patentmatch
+    row_selection_path: patentmatch/train/training_rows.parquet
+  - name: quote_train
+    path: quote/train
+    split: train
+    num_positives: all
+    num_negatives: 10
+    prompt: Given a query, find relevant passages from scientific papers.
+    dataset_setting: quote
+    row_selection_path: quote/train/training_rows.parquet
+  - name: belb_entity_linking_train
+    path: belb_entity_linking/train
+    split: train
+    num_positives: all
+    num_negatives: 10
+    prompt: Given a biomedical text passage with a marked entity mention, find the corresponding knowledge base (KB) entity.
+    entity_marker_mode: repeated_span
+    dataset_setting: belb_entity_linking
+  - name: paper_train
+    path: paper/train
+    split: train
+    num_positives: all
+    num_negatives: 10
+    prompt: Given a query, find relevant scientific papers using their title and abstract.
+    dataset_setting: paper
+    row_selection_path: paper/train/training_rows.parquet
+  - name: statement_train
+    path: statement/train
+    split: train
+    num_positives: all
+    num_negatives: 10
+    dataset_setting: statement
+    row_selection_path: statement/train/training_rows.parquet
+  - name: s2and_author_disambiguation_train
+    path: s2and_author_disambiguation/train
+    split: train
+    num_positives: all
+    dataset_setting: author_disambiguation
+    num_negatives: 10
+    row_selection_path: s2and_author_disambiguation/train/training_rows.parquet
+  - name: abstractive_descriptions_500q
+    path: abstractive_descriptions/dev
+    split: dev
+    dataset_setting: abstractive_descriptions
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a query that uses an abstractive description or high level group term, find passages from scientific papers that answer the query and match any concrete entity of the group.
+  - name: citations_mix5_dev_in_500q
+    path: citations_mix5/dev
+    split: dev_in
+    dataset_setting: citation_triplets_mix5_no_threshold
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+  - name: citations_mix5_dev_out_500q
+    path: citations_mix5/dev
+    split: dev_out
+    dataset_setting: citation_triplets_mix5_no_threshold
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+  - name: search_dev_in_500q
+    path: search/dev
+    split: dev_in
+    dataset_setting: search
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a query, find relevant scientific papers using their title and abstract.
+  - name: search_dev_out_500q
+    path: search/dev
+    split: dev_out
+    dataset_setting: search
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a query, find relevant scientific papers using their title and abstract.
+  - name: qasper_evidence_reranking_500q
+    path: qasper_evidence_reranking/dev
+    split: dev
+    dataset_setting: qasper_evidence_reranking
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a question about a scientific paper, find passages from the paper that provide evidence for its answer.
+  - name: patent_citations_mix5_dev_in_500q
+    path: patent_citations/dev
+    split: dev_in
+    dataset_setting: citation_triplets_patents_mix5_no_threshold
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+  - name: patent_citations_mix5_dev_out_500q
+    path: patent_citations/dev
+    split: dev_out
+    dataset_setting: citation_triplets_patents_mix5_no_threshold
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+  - name: patentmatch_500q
+    path: patentmatch/dev
+    split: dev
+    dataset_setting: patentmatch
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a claim from a patent application, find passages from other patents that support or refute it.
+  - name: quote_500q
+    path: quote/dev
+    split: dev
+    dataset_setting: quote
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a query, find relevant passages from scientific papers.
+  - name: belb_entity_linking_500q
+    path: belb_entity_linking/dev
+    split: dev
+    dataset_setting: belb_entity_linking
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a biomedical text passage with a marked entity mention, find the corresponding knowledge base (KB) entity.
+    entity_marker_mode: repeated_span
+  - name: paper_500q
+    path: paper/dev
+    split: dev
+    dataset_setting: paper
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a query, find relevant scientific papers using their title and abstract.
+  - name: statement_500q
+    path: statement/dev
+    split: dev
+    dataset_setting: statement
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+  - name: mdcr_500q
+    path: mdcr/dev
+    split: dev
+    dataset_setting: mdcr
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+  - name: healthver_500q
+    path: healthver_snippet_relevance/dev
+    split: dev
+    dataset_setting: healthver_snippet_relevance
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a health-related claim, find passages from scientific papers that support or refute it.
+  - name: mesh_filtered_dev_in_500q
+    path: mesh_v8j/dev
+    split: dev_in
+    dataset_setting: mesh_v8j
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+  - name: mesh_filtered_dev_out_500q
+    path: mesh_v8j/dev
+    split: dev_out
+    dataset_setting: mesh_v8j
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+  - name: bioasq_task_b_answer_500q
+    path: bioasq_task_b_answer_reranking/dev
+    split: dev
+    dataset_setting: bioasq_task_b_answer_reranking
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a biomedical question, find relevant answer texts.
+  - name: bioasq_synergy_paper_500q
+    path: bioasq_task_b_synergy_paper_relevance/dev
+    split: dev
+    dataset_setting: bioasq_task_b_synergy_paper_relevance
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a biomedical question, find relevant scientific papers using their title and abstract.
+  - name: bioasq_synergy_snippet_500q
+    path: bioasq_task_b_synergy_snippet_reranking/dev
+    split: dev
+    dataset_setting: bioasq_task_b_synergy_snippet_reranking
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a biomedical question, find relevant passages from scientific papers.
+  - name: cure_500q
+    path: cure_snippet_relevance/dev
+    split: dev
+    dataset_setting: cure_snippet_relevance
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a clinical question, find relevant passages from scientific papers.
+  - name: gsrm_500q
+    path: gsrm/dev
+    split: dev
+    dataset_setting: gsrm
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: list
+  - name: mir_500q
+    path: mir/dev
+    split: dev
+    dataset_setting: mir
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a research proposal, find abstracts of scientific papers with a methodological citation relationship to it.
+  - name: scifact_500q
+    path: scifact_paper_relevance/dev
+    split: dev
+    dataset_setting: scifact_paper_relevance
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a scientific claim, find scientific papers using their title and abstract that support or refute it.
+  - name: quote_long_context_500q
+    path: quote_long_context/dev
+    split: dev
+    dataset_setting: quote
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a query, find relevant passages from scientific papers.
+  - name: s2and_author_disambiguation_dev
+    path: s2and_author_disambiguation/dev
+    split: dev
+    dataset_setting: author_disambiguation
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: list
+  - name: lq_quote_500q
+    path: quote_pf_required_criteria/dev
+    split: dev
+    dataset_setting: quote
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a query, find relevant passages from scientific papers.
+  - name: lq_paper_500q
+    path: paper_pf_required_criteria/dev
+    split: dev
+    dataset_setting: paper
+    num_positives: 1
+    num_negatives: 3
+    max_anchors: 200
+    eval_mode: per_query
+    prompt: Given a query, find relevant scientific papers using their title and abstract.
+training:
+  batch_size: 32
+  bf16: true
+  deepspeed_config: null
+  eval_batch_size: 16
+  eval_on_start: true
+  eval_steps: 250
+  eval_with_prompts: true
+  fp16: false
+  gradient_accumulation_steps: 4
+  gradient_checkpointing: true
+  learning_rate: 4.0e-05
+  logging_steps: 2
+  lr_scheduler_type: cosine
+  max_grad_norm: 5.0
+  metric_for_best_model: cosine_ndcg@10
+  num_epochs: 1
+  output_dir: runs/specter3-base
+  save_steps: 250
+  save_strategy: steps
+  train_with_prompts: true
+  warmup_steps: 0.1
+  weight_decay: 0.01
+seed: 42
+wandb:
+  enabled: true
+  entity: null
+  project: specter3
+  run_group: specter3-base
+  run_name: specter3-base
