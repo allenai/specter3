@@ -178,7 +178,9 @@ A release root holds `release_manifest.json` (schema `specter3_release_manifest/
 - `route: data`: the files under `root` are the split itself; each is written to the output at its
   path relative to `root`.
 - `route: ids_only`: the files under `root` are a reconstruction artifact, and `adapter` names the
-  adapter that rebuilds it.
+  adapter that rebuilds it. A train split may also list `training_rows.parquet` (the negatives each
+  training row was trained on, ids only). `pull` copies it into the rebuilt split (a partial rebuild
+  keeps the training rows of the rows it wrote), and `verify` checks it against the release.
 - `files` maps each path (relative to `root`, no `..`) to its `sha256` and `size`. Every file the tool
   reads must be listed. `specter3.datasets.export.split_files(directory)` computes this mapping.
 - `collection_version`, `publishable` (default `true`; `false` makes `list` print DRAFT), `notes` and

@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Mapping
 
+import pyarrow as pa
 import pyarrow.parquet as pq
 
 from specter3.datasets import __version__
@@ -35,6 +36,7 @@ from specter3.datasets.manifest import (
     ArtifactManifest,
     TableSpec,
     canonical_row,
+    file_sha256,
     query_stats,
     rows_digest,
     table_digest,
@@ -46,6 +48,9 @@ PARITY_PARTIAL = "partial"
 PARITY_FAILED = "failed"
 MAX_EXAMPLES = 20
 OUTPUT_SCHEMA = "specter_formatted_task_dataset/reconstructed_v1"
+# A train split's trained negatives (row, query and document ids only). An ids-only
+# train split ships it next to its artifact; the rebuilt split gets a copy.
+TRAINING_ROWS = "training_rows.parquet"
 
 
 @dataclass
@@ -557,3 +562,32 @@ def _rows_within(actual, expected, columns: list[str]) -> bool:
 
     allowed = {key(row) for row in expected}
     return all(key(row) in allowed for row in actual)
+
+
+def install_training_rows(source: Path, output: Path) -> int:
+    """Put a train split's training rows next to its rebuilt rows; returns how many.
+
+    The file is copied unchanged when every training row was rebuilt. A partial
+    rebuild keeps the training rows of the rows it wrote.
+    """
+    rebuilt = set(read_query_records(output).column("row_id").to_pylist())
+    table = pq.read_table(source)
+    kept = [row_id in rebuilt for row_id in table.column("row_id").to_pylist()]
+    if all(kept):
+        shutil.copyfile(source, output / TRAINING_ROWS)
+        return table.num_rows
+    table = table.filter(pa.array(kept))
+    pq.write_table(table, output / TRAINING_ROWS)
+    return table.num_rows
+
+
+def verify_training_rows(root: Path, expected_sha256: str, partial: bool) -> str | None:
+    """Problem with a rebuilt split's training rows, or None when they match the release."""
+    path = root / TRAINING_ROWS
+    if not path.is_file():
+        return f"{TRAINING_ROWS} is missing"
+    if partial:
+        rebuilt = set(read_query_records(root).column("row_id").to_pylist())
+        extra = set(pq.read_table(path, columns=["row_id"]).column("row_id").to_pylist()) - rebuilt
+        return f"{TRAINING_ROWS} names {len(extra)} rows that are not in the split" if extra else None
+    return None if file_sha256(path) == expected_sha256 else f"{TRAINING_ROWS} differs from the release"
