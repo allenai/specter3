@@ -80,6 +80,15 @@ data:
     prompt: Given a query, find relevant passages from scientific papers.
     dataset_setting: quote
     row_selection_path: quote/train/training_rows.parquet
+  - name: quote_up_train   # quote upsampled to 100,000 rows: a second entry repeating a seeded sample of the quote rows
+    path: quote/train
+    split: train
+    num_positives: all
+    num_negatives: 10
+    prompt: Given a query, find relevant passages from scientific papers.
+    dataset_setting: quote
+    row_selection_path: quote/train/training_rows.parquet
+    sample_rows: 33539
   - name: belb_entity_linking_train
     path: belb_entity_linking/train
     split: train

@@ -48,6 +48,7 @@ class DatasetConfig:
     # rows are emitted, each with exactly these negatives. The data release ships one per training set as
     # <part>/train/training_rows.parquet.
     row_selection_path: Optional[str] = None
+    sample_rows: Optional[int] = None  # with row_selection_path: train on a seeded sample of this many of its rows
     dataset_setting: Optional[str] = None  # dataset_setting=<x> partition value; inferred from path if None
     seed: Optional[int] = None    # per-dataset RNG seed; inherits from Config.seed if None
     eval_mode: str = "per_query"  # eval-only. "per_query" | "list"

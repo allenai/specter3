@@ -147,8 +147,11 @@ def _build_training_dataset_query_records(spec: DatasetConfig, rng: random.Rando
             raise ValueError(f"[{spec.name}] {score_col} must list the positive and at least num_negatives={num_neg} scores per row")
         if len(selection_negs) != len(sel["row_id"]):
             raise ValueError(f"[{spec.name}] row_selection_path has duplicate row_ids")
-        selection_negs = {r: v for r, v in selection_negs.items() if r not in short}
-        sel_anchors = {q for r, q in zip(sel["row_id"], sel["query_id"]) if r not in short}
+        keep = [r for r in selection_negs if r not in short]
+        if spec.sample_rows and spec.sample_rows < len(keep):
+            keep = rng.sample(keep, spec.sample_rows)
+        selection_negs = {r: selection_negs[r] for r in keep}
+        sel_anchors = {q for r, q in zip(sel["row_id"], sel["query_id"]) if r in selection_negs}
         table = _scan_filtered(pad_ds, "query_id", sel_anchors, len(sel_anchors) + 1, _QUERY_RECORDS_COLS + ["row_id"])
         table = table.filter(pc.is_in(table.column("row_id"), value_set=pa.array(list(selection_negs))))
         if len(table) != len(selection_negs):

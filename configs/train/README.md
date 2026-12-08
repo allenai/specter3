@@ -15,6 +15,9 @@ zerank-2 scores where the task is distilled), and `<part>/dev` is a development 
 | `specter3-small.yaml` | SPECTER3-small (harrier-oss-v1-270m) |
 | `specter3-large.yaml` | SPECTER3-large (Octen-Embedding-4B), 8 GPUs with DeepSpeed |
 
+Quote is upsampled to 100,000 rows, as for the released models: `quote_up_train` repeats a seeded sample of 33,539 of the
+66,461 quote rows (`sample_rows`). The sample is drawn here, so it is not the same 33,539 rows the released models saw.
+
 The other configs start from `specter3-base.yaml` (`base:`) and list only what they change. Any setting can
 also be changed on the command line as `key=value`.
 
