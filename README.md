@@ -26,16 +26,21 @@ Data: [`allenai/specter-bench`](https://huggingface.co/datasets/allenai/specter-
 
 ## Setup
 
-Python 3.11+ and a CUDA GPU. From a clone of this repository:
+Python 3.11+, git and a CUDA GPU (tested with PyTorch 2.6.0, CUDA 12.4). From a clone of this repository:
 
 ```bash
+git clone https://github.com/allenai/specter3 && cd specter3
 pip install -e ".[datasets,scirepeval]"
 pip install --no-build-isolation flash-attn==2.7.4.post1 deepspeed    # training only
 ```
 
 The late-interaction model (training, and `--model late` in evaluation) needs a newer Sentence Transformers than the
-dense trainer pins. Use a second environment: the same install, then
-`pip install -U "sentence-transformers>=6.2" flash-linear-attention pillow torch==2.6.0 torchvision==0.21.0`.
+dense trainer pins. Use a second environment:
+
+```bash
+python -m venv late-env && late-env/bin/pip install -e ".[datasets]"
+late-env/bin/pip install -U "sentence-transformers>=6.2" flash-linear-attention pillow torch==2.6.0 torchvision==0.21.0
+```
 
 ## Datasets
 
@@ -82,9 +87,35 @@ specter3-datasets verify ./specter3_data --release allenai/specter-bench@v1.0
 [`docs/datasets.md`](docs/datasets.md) covers the options, exit codes, output layout, release manifest
 format and the upstream adapters. Tests: `pytest tests/datasets` (no network).
 
+## Before you pull the data
+
+`specter3-datasets pull` (above) needs four things from you. Without the last three it still writes everything else and
+skips those parts; evaluation and training then skip them too, with a message.
+
+1. **Hugging Face access.** `hf auth login`, or `export HF_TOKEN=...`. While the data and model repositories are private
+   the account needs access to them, and a fine-grained token needs read permission for the `allenai` organization (and
+   "read access to public gated repos" for PatenTEB), not only for your own namespace.
+2. **PatenTEB (8 test sets).** Accept the terms on each dataset page with that account: `effect2full`,
+   `effect2substance`, `problem2full`, `problem2solution`, `retrieval_IN`, `retrieval_OUT`, `retrieval_MIXED` and
+   `title2full` under [huggingface.co/datalyes](https://huggingface.co/datalyes).
+3. **HealthVer (dev and test sets).** Download the MultiVerS archive and pass it to `pull` (do not extract it):
+   `curl -L -O https://scifact.s3.us-west-2.amazonaws.com/longchecker/latest/data.tar.gz`, then
+   `--source longchecker_data=data.tar.gz`.
+4. **BELB (training, dev and test sets).** Needs the UMLS 2017AA release, which requires a free UMLS licence; see the
+   Datasets section. Pass it with `--source umls_2017aa=umls-2017AA-full.zip`. The released models were trained with
+   BELB; without it the training configs run on the other ten datasets.
+
+The whole release, as this code expects it:
+
+```bash
+specter3-datasets pull --release allenai/specter-bench@v1.1 --out ./specter3_data \
+  --source longchecker_data=data.tar.gz --source umls_2017aa=umls-2017AA-full.zip
+export SPECTER3_DATA=./specter3_data
+```
+
 ## Evaluation
 
-Run from a clone of this repository, with `SPECTER3_DATA` set to the folder holding the data release.
+Run from the clone, with `SPECTER3_DATA` set to the folder holding the data release.
 
 ```bash
 python scripts/evaluate.py --model specter3 --sets test                # ranking on the 54 test sets: nDCG@10, MRR
