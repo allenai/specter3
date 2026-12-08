@@ -476,7 +476,7 @@ def build_parser() -> argparse.ArgumentParser:
     cache_help = "download cache (default: %(default)s; or set SPECTER3_DATASETS_CACHE)"
     parser.add_argument("--cache", type=Path, default=DEFAULT_CACHE, help=cache_help)
     release_help = (
-        "<hf_repo>@<version> (e.g. allenai/specter-bench@v1.0), a local release directory, or a URL or "
+        "<hf_repo>@<version> (e.g. allenai/specter-bench@v1.1), a local release directory, or a URL or "
         "s3:// prefix"
     )
     sub = parser.add_subparsers(dest="command", required=True)

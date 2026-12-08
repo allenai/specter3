@@ -37,7 +37,7 @@ uv sync --extra cuda
 
 The SPECTER3 training and evaluation data are released as the Hugging Face dataset
 [`allenai/specter-bench`](https://huggingface.co/datasets/allenai/specter-bench) (private for now; each
-release is a tag such as `v1.0`). Most parts are hosted there. A few come from sources whose terms do
+release is a tag such as `v1.1`). Most parts are hosted there. A few come from sources whose terms do
 not allow redistributing their text (BELB's documents are UMLS concepts, for example); for those the release has only identifiers, labels, candidate order and a
 SHA-256 hash of each text field, and the `specter3-datasets` tool rebuilds the text from the original
 provider on your machine. One `pull` gives the whole dataset in one layout:
@@ -46,21 +46,21 @@ provider on your machine. One `pull` gives the whole dataset in one layout:
 pip install "specter3[datasets] @ git+https://github.com/allenai/specter3"
 
 # What the release contains, and which parts are hosted or rebuilt
-specter3-datasets list --release allenai/specter-bench@v1.0
+specter3-datasets list --release allenai/specter-bench@v1.1
 
 # Everything: hosted parts are downloaded, ids-only parts rebuilt; each split goes to
 # ./specter3_data/<part>/<split>/
-specter3-datasets pull --release allenai/specter-bench@v1.0 --out ./specter3_data \
+specter3-datasets pull --release allenai/specter-bench@v1.1 --out ./specter3_data \
   --source umls_2017aa=/path/to/umls-2017AA-full.zip
 
 # Only the hosted parts (no upstream downloads), or one part, or one split of one part
-specter3-datasets pull --hosted-only --release allenai/specter-bench@v1.0 --out ./specter3_data
-specter3-datasets pull search --release allenai/specter-bench@v1.0 --out ./specter3_data
+specter3-datasets pull --hosted-only --release allenai/specter-bench@v1.1 --out ./specter3_data
+specter3-datasets pull search --release allenai/specter-bench@v1.1 --out ./specter3_data
 specter3-datasets pull belb_entity_linking:test --source umls_2017aa=/path/to/umls-2017AA-full.zip \
-  --release allenai/specter-bench@v1.0 --out ./specter3_data
+  --release allenai/specter-bench@v1.1 --out ./specter3_data
 
 # Check an existing copy against the release without downloading the data again
-specter3-datasets verify ./specter3_data --release allenai/specter-bench@v1.0
+specter3-datasets verify ./specter3_data --release allenai/specter-bench@v1.1
 ```
 
 - Every hosted file is checked against the release's sha256 manifest, and every rebuilt text against
