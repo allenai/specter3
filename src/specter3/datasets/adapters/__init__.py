@@ -43,6 +43,9 @@ class UpstreamFile:
     mirrors: tuple[str, ...] = ()
     # How a user obtains a ``user_supplied`` file; printed when it is missing.
     instructions: str = ""
+    # Page where the user must request access before the file can be downloaded
+    # (a gated Hugging Face dataset). ``list`` names it.
+    access_url: str = ""
 
     def spec(self) -> FileSpec:
         return FileSpec(
@@ -106,6 +109,14 @@ class Adapter(ABC):
         ``files`` holds ``upstream_files`` by key plus ``extra_files`` by
         filename.
         """
+
+    def access_pages(self, part: str) -> tuple[str, ...]:
+        """Pages where the user must request access before ``part`` can be rebuilt.
+
+        The default is the ``access_url`` of every fixed upstream file; adapters
+        whose gated files depend on the part (``extra_files``) override it.
+        """
+        return tuple(dict.fromkeys(f.access_url for f in self.upstream_files if f.access_url))
 
     def extra_files(
         self,

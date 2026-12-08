@@ -74,16 +74,26 @@ def _open(args: argparse.Namespace) -> tuple[Source, Release]:
     return source, open_release(source)
 
 
-def _requirements(adapter_name: str | None) -> str:
+GATED_NOTE = "a Hugging Face login with access to its gated dataset (see below)"
+
+
+def _access_pages(adapter_name: str | None, part: str) -> tuple[str, ...]:
+    adapter = get_adapter(adapter_name or "")
+    return adapter.access_pages(part) if adapter is not None else ()
+
+
+def _requirements(adapter_name: str | None, part: str) -> str:
     adapter = get_adapter(adapter_name or "")
     if adapter is None:
         return f"adapter {adapter_name!r} is not in this version; upgrade: {INSTALL_HINT}"
-    user_files = [upstream for upstream in adapter.upstream_files if upstream.user_supplied]
-    if not user_files:
-        return "upstream downloads only"
-    return "; ".join(
-        f"--source {upstream.key}=/path/to/{upstream.filename}" for upstream in user_files
-    )
+    needs = [
+        f"--source {upstream.key}=/path/to/{upstream.filename}"
+        for upstream in adapter.upstream_files
+        if upstream.user_supplied
+    ]
+    if adapter.access_pages(part):
+        needs.append(GATED_NOTE)
+    return "; ".join(needs) or "upstream downloads only"
 
 
 def _cmd_list(args: argparse.Namespace) -> int:
@@ -101,7 +111,7 @@ def _cmd_list(args: argparse.Namespace) -> int:
             size = sum(split.size for split in part.splits)
             rows.append((part.name, "hosted", splits, f"download, {_human_size(size)}"))
         else:
-            rows.append((part.name, "rebuilt", splits, _requirements(part.adapter)))
+            rows.append((part.name, "rebuilt", splits, _requirements(part.adapter, part.name)))
     widths = [
         max(len(row[index]) for row in rows + [("part", "route", "splits", "")])
         for index in range(3)
@@ -113,6 +123,20 @@ def _cmd_list(args: argparse.Namespace) -> int:
         "hosted: downloaded from the release; rebuilt: text recreated from the upstream provider "
         "(ids-only in the release)"
     )
+    gated = {}
+    for part in release.parts:
+        if not part.hosted:
+            for page in _access_pages(part.adapter, part.name):
+                gated.setdefault(page, []).append(part.name)
+    if gated:
+        print(
+            "\ngated: these parts rebuild from gated Hugging Face datasets. Before pulling them, "
+            "open each page below,\nrequest access (accept the dataset's terms), and log in with "
+            "that account (`hf auth login`, or set HF_TOKEN):"
+        )
+        width = max(len(page) for page in gated)
+        for page, parts in gated.items():
+            print(f"  {page:{width}}  {', '.join(parts)}")
     return 0
 
 
@@ -168,7 +192,7 @@ def _preflight(selected: list[Selected], sources: dict[str, Path]) -> Preflight:
         adapter = get_adapter(split.adapter or "")
         problems: list[tuple[str, bool]] = []
         if adapter is None:
-            problems.append((_requirements(split.adapter), False))
+            problems.append((_requirements(split.adapter, split.part), False))
         else:
             for upstream in adapter.upstream_files:
                 if upstream.user_supplied:
@@ -452,7 +476,7 @@ def build_parser() -> argparse.ArgumentParser:
     cache_help = "download cache (default: %(default)s; or set SPECTER3_DATASETS_CACHE)"
     parser.add_argument("--cache", type=Path, default=DEFAULT_CACHE, help=cache_help)
     release_help = (
-        "<hf_repo>@<version> (e.g. allenai/specter-bench@v1.0), a local release directory, or a URL or "
+        "<hf_repo>@<version> (e.g. allenai/specter-bench@v1.1), a local release directory, or a URL or "
         "s3:// prefix"
     )
     sub = parser.add_subparsers(dest="command", required=True)

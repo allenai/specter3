@@ -59,6 +59,30 @@ def test_list_shows_hosted_and_rebuilt_parts(full_release, toy_user_supplied, ca
     assert "rebuilt" in rebuilt and "--source toy_source=/path/to/toy_source.json" in rebuilt
 
 
+class GatedToyAdapter(ToyAdapter):
+    def access_pages(self, part):
+        return ("https://huggingface.co/datasets/owner/toy",)
+
+
+def test_list_names_gated_datasets_and_their_pages(full_release, capsys):
+    adapter = register(GatedToyAdapter(full_release["upstream"]))
+    try:
+        assert run(full_release, "list") == 0
+    finally:
+        unregister(adapter.name)
+    out = capsys.readouterr().out
+    rebuilt = next(line for line in out.splitlines() if line.strip().startswith("toy_dataset"))
+    assert "a Hugging Face login with access to its gated dataset (see below)" in rebuilt
+    gated = out.split("\ngated: ", 1)[1]
+    assert "request access" in gated and "hf auth login" in gated
+    assert "https://huggingface.co/datasets/owner/toy  toy_dataset" in gated
+
+
+def test_list_without_gated_parts_has_no_gated_section(full_release, toy, capsys):
+    assert run(full_release, "list") == 0
+    assert "gated:" not in capsys.readouterr().out
+
+
 def test_pull_writes_hosted_and_rebuilt_parts_into_one_layout(full_release, toy, capsys):
     code, out = pull(full_release)
     assert code == 0, capsys.readouterr().err
