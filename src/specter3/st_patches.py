@@ -1,3 +1,33 @@
+# This file contains code derived from Sentence Transformers 5.6.0
+# (https://github.com/huggingface/sentence-transformers), file
+# sentence_transformers/sentence_transformer/losses/cached_gist_embed.py.
+#
+#   Copyright 2019-2025 Ubiquitous Knowledge Processing (UKP) Lab, Technische Universität Darmstadt
+#   Copyright 2025-present Hugging Face, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file except in compliance with
+# the License. You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0
+# Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on
+# an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the
+# specific language governing permissions and limitations under the License.
+#
+# The upstream LICENSE and NOTICE.txt are reproduced in third_party/sentence-transformers/. The upstream source file
+# carries no copyright header of its own.
+#
+# Modifications by the Allen Institute for AI, 2026. Two functions below are modified copies of methods of
+# CachedGISTEmbedLoss and replace them at run time; everything else in this file is new code.
+#   embed_minibatch (in patch_cached_gist_to_device):
+#     - type hints, docstring and comments removed;
+#     - inputs packed into one sequence (flash attention) are split back per example before the guide re-tokenizes them;
+#     - values that are not tensors are left as they are when the re-tokenized batch is moved to the guide's device;
+#     - a teacher embedder can be run on the minibatch (embedding distillation), and the guide is skipped when only
+#       that term is trained.
+#   calculate_loss (in patch_cached_gist_mask_control):
+#     - type hints, docstring and comments removed; statements condensed;
+#     - the loss is also computed on truncated (Matryoshka) and sign (binary) variants of the embeddings and averaged;
+#     - optional terms added: reranker distillation (KL), embedding distillation, the spread-out regularizer;
+#     - in-batch positives of other rows of the same query can be masked;
+#     - guide masking of an example's own explicit negatives can be switched off.
 """Patches of sentence-transformers' CachedGISTEmbedLoss (5.6.0) that make up the SPECTER3 training loss: teacher
 (reranker) distillation, same-query masking, Matryoshka and binary variants, the spread-out regularizer, embedding
 distillation. scripts/train.py installs them when loss.name is "gist".
