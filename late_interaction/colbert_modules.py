@@ -1,14 +1,9 @@
-"""Custom sentence-transformers modules for the ColBERT arms (saved inside the model, so train and eval agree).
+"""Custom Sentence Transformers module of SPECTER3-late; load the model with trust_remote_code=True.
 
-InstructionMask: removes the task-instruction tokens from the QUERY side of MaxSim. Queries are formatted as
-    [<native marker, e.g. "[Q] ">]Instruct: {task}\nQuery: {text}
-The encoder still attends to the instruction; only the scoring mask (features["attention_mask"], as left by
-MultiVectorMask) is cleared for the span from the "Instruct" token through the first "Query:" (inclusive).
-Tokens before the span (BOS / "[Q]" marker) and the query text itself stay scored. Rows without the span are
-left untouched. Place it right after MultiVectorMask.
-
-Loading a saved model needs this file importable: put /weka/shriya/specter3/colbert_ft on sys.path / PYTHONPATH
-(modules.json records the type as "colbert_modules.InstructionMask").
+InstructionMask removes the task-instruction tokens from the query side of MaxSim. Queries are formatted as
+    [Q] Instruct: {task}\nQuery: {text}
+The encoder still attends to the instruction; only the scoring mask is cleared from "Instruct" through the first
+"Query:". Tokens before the span and the query text itself stay scored. Queries without an instruction are left untouched.
 """
 from __future__ import annotations
 
@@ -91,7 +86,7 @@ class InstructionMask(Module):
         empty = ~new_mask.any(1)
         if bool(empty.any()):
             new_mask[empty] = mask[empty]
-        if self.training:  # cumulative counters over training forwards (logged by train_colbert.py)
+        if self.training:  # cumulative counters over training forwards
             st = self.last_stats or {"rows": 0, "rows_with_instruction": 0, "tokens_masked": 0, "tokens_scored": 0}
             st["rows"] += int(span.size(0)); st["rows_with_instruction"] += int(span.any(1).sum())
             st["tokens_masked"] += int((mask & ~new_mask).sum()); st["tokens_scored"] += int(new_mask.sum())

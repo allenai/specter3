@@ -1,12 +1,17 @@
 """In-training evaluation: load each dev set's samples and build the evaluator the trainer runs at eval steps."""
 from __future__ import annotations
 
+import logging
+import os
 
 from sentence_transformers.sentence_transformer.evaluation import SequentialEvaluator
 
+from specter3.paths import resolve
 from specter3.data_eval import eval_samples_list_level, eval_samples_rerank
 from specter3.per_query_eval import PerQueryRerankingEvaluator, ReviewerMatchEvaluator
 from specter3.preemption import PreemptibleSequentialEvaluator, PreemptionHatch
+
+logger = logging.getLogger(__name__)
 
 
 def build_eval_data(specs: list) -> dict:
@@ -17,6 +22,9 @@ def build_eval_data(specs: list) -> dict:
     """
     results: dict = {}
     for spec in specs:
+        if not os.path.exists(resolve(spec.path)):
+            logger.warning("[%s] skipped: %s is not in the data folder", spec.name, spec.path)
+            continue
         mode = getattr(spec, "eval_mode", "per_query")
         prompt = spec.prompt
         qtype = getattr(spec, "query_type", None)

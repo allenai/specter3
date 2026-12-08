@@ -273,6 +273,9 @@ def build_train_datasets(specs: list[DatasetConfig], data_cfg: DataConfig, globa
     logger.info("building %d dataset(s): %s | %s", len(specs), [s.name for s in specs], memory_summary())
     datasets = {}
     for spec in specs:
+        if not os.path.exists(resolve(spec.path)):   # e.g. BELB, which the data tool builds only from a licensed UMLS copy
+            logger.warning("[%s] skipped: %s is not in the data folder", spec.name, spec.path)
+            continue
         seed = spec.seed if spec.seed is not None else global_seed
         ds = make_dataset(spec, seed=seed, is_eval=is_eval)
         logger.info("[%s] ready: %d rows | %s", spec.name, len(ds), memory_summary())
