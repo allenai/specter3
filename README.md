@@ -147,7 +147,9 @@ python scripts/train.py configs/train/specter3-base.yaml training.max_steps=10  
 
 `configs/train/README.md` maps the report's recipe ladder and ablations to configs and overrides. Checkpoints go to
 `runs/<name>/`; `train_recipe.sh` resumes from the newest one. Datasets missing from the data folder are skipped with a
-warning (BELB needs a licensed UMLS copy to build). SPECTER3-late: see the docstring of
+warning (BELB needs a licensed UMLS copy to build). The release withholds some documents, so 12% of the `citations_mix5`
+rows and 4% of the `search` rows list fewer than 10 negatives; rows with fewer negatives than the config's
+`num_negatives` are not trained on (logged per dataset). SPECTER3-late: see the docstring of
 `late_interaction/train_colbert.py`.
 
 ## False-negative filter

@@ -130,21 +130,25 @@ def _build_training_dataset_query_records(spec: DatasetConfig, rng: random.Rando
         # The released rows list 10 negatives; a config with a smaller num_negatives uses the first num_negatives of
         # them (and the matching teacher scores).
         selection_negs = {r: v[:num_neg] for r, v in zip(sel["row_id"], sel[neg_col])}
+        # The release withholds some documents, so a few rows list fewer negatives: those rows are not trained on.
+        short = {r for r, v in selection_negs.items() if len(v) < num_neg}
+        if short:
+            logger.warning("[%s] dropping %d of %d rows with fewer than num_negatives=%d negatives",
+                           spec.name, len(short), len(selection_negs), num_neg)
         # Optional distillation targets: teacher scores [positive, neg_1..neg_K] per row, emitted as the "label" column that
         # sentence-transformers passes to the loss. A row without scores gets NaN (no distillation term for it); a file
         # with no scores at all (a dataset trained without distillation) emits no label column.
         selection_labels = None
         if score_col and any(v is not None for v in sel[score_col]):
             nan_row = [float("nan")] * (num_neg + 1)
-            selection_labels = {r: (v[:num_neg + 1] if v is not None else nan_row) for r, v in zip(sel["row_id"], sel[score_col])}
+            selection_labels = {r: (v[:num_neg + 1] if v is not None else nan_row) for r, v in zip(sel["row_id"], sel[score_col])
+                                if r not in short}
         if selection_labels and any(len(v) != num_neg + 1 for v in selection_labels.values()):
             raise ValueError(f"[{spec.name}] {score_col} must list the positive and at least num_negatives={num_neg} scores per row")
         if len(selection_negs) != len(sel["row_id"]):
             raise ValueError(f"[{spec.name}] row_selection_path has duplicate row_ids")
-        bad = sum(len(v) != num_neg for v in selection_negs.values())
-        if bad:
-            raise ValueError(f"[{spec.name}] {bad} selected rows list fewer than num_negatives={num_neg} negatives")
-        sel_anchors = set(sel["query_id"])
+        selection_negs = {r: v for r, v in selection_negs.items() if r not in short}
+        sel_anchors = {q for r, q in zip(sel["row_id"], sel["query_id"]) if r not in short}
         table = _scan_filtered(pad_ds, "query_id", sel_anchors, len(sel_anchors) + 1, _QUERY_RECORDS_COLS + ["row_id"])
         table = table.filter(pc.is_in(table.column("row_id"), value_set=pa.array(list(selection_negs))))
         if len(table) != len(selection_negs):
