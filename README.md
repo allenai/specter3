@@ -3,22 +3,22 @@
 Training and evaluation code for SPECTER3, a family of embedding models for scientific papers and patents, and for
 SPECTER-Bench, the benchmark it is trained and evaluated on.
 
+Models: [`allenai/specter3-small`, `-base`, `-large`, `-late`](https://huggingface.co/collections/allenai/specter3).
+Data: [`allenai/specter-bench`](https://huggingface.co/datasets/allenai/specter-bench).
+
 ## Layout
 
 | Path | Contents |
 |---|---|
 | `src/specter3/` | Training package: config, data loading, GIST-style contrastive loss with reranker distillation and Matryoshka training, samplers, in-training evaluation |
-| `src/specter3/late_interaction/` | MaxSim scoring and datasets for multi-vector evaluation |
+| `src/specter3/late_interaction/` | MaxSim scoring for the late-interaction (multi-vector) models |
 | `src/specter3/datasets/` | `specter3-datasets` CLI: downloads the data release and rebuilds its ids-only parts ([reference](docs/datasets.md)) |
-| `scripts/train.py` | Training entry point: `python scripts/train.py configs/train/specter3/specter3-base.yaml` |
-| `scripts/eval_late_interaction.py` | Multi-vector evaluation entry point |
-| `configs/train/specter3/` | The three released models (small, base, large) |
-| `configs/train/ladder/` | Recipe ladder L1-L6 |
-| `configs/train/ablations/` | Ablation runs: negatives, guide masking, teacher choice, prompts, LoRA, distillation, compression, S2AND format, long context, staged finish, abstractions |
-| `data_prep/` | Builders of the training row selections and teacher (zerank-2) scores |
-| `evaluation/configs/` | Development, test and haystack set lists; model and checkpoint lists |
-| `evaluation/scripts/` | Evaluation by experiment: ranking (dev, test), whole-corpus retrieval, rerankers, compression, list-wise, late interaction, SciRepEval, overlap audit, results tables |
-| `late_interaction/` | Fine-tuning of a multi-vector (ColBERT-style) model on the same training data |
+| `scripts/train.py` | Training entry point: `python scripts/train.py configs/train/specter3-base.yaml` |
+| `configs/train/` | Training configurations: the three released models, the recipe ladder, and the ablations as command-line overrides (see its README) |
+| `src/specter3/eval/` | Evaluation package: set and model lists, ranking, whole-corpus retrieval, compression, metrics |
+| `scripts/evaluate.py` | Evaluation entry point: `python scripts/evaluate.py --model specter3-base --sets test` |
+| `configs/eval/` | The 28 development and 54 test sets (`sets.yaml`), the models of the report (`models.yaml`), and the report's per-set values for the released models (`expected.json`) |
+| `late_interaction/` | Training of the late-interaction (multi-vector) model on the same training data |
 | `filter/` | ModernBERT false-negative filter: fine-tuning and threshold selection |
 | `configs/filter/` | Configuration of the released ModernBERT filter run |
 | `labeling/` | Labelling prompts: Gemini (filter training labels) and GPT (development and test relabelling) |
@@ -26,8 +26,20 @@ SPECTER-Bench, the benchmark it is trained and evaluated on.
 
 ## Setup
 
+Python 3.11+, git and a CUDA GPU (tested with PyTorch 2.6.0, CUDA 12.4). From a clone of this repository:
+
 ```bash
-uv sync --extra cuda
+git clone https://github.com/allenai/specter3 && cd specter3
+pip install -e ".[datasets,scirepeval]"
+pip install --no-build-isolation flash-attn==2.7.4.post1 deepspeed    # training only
+```
+
+The late-interaction model (training, and `--model late` in evaluation) needs a newer Sentence Transformers than the
+dense trainer pins. Use a second environment:
+
+```bash
+python -m venv late-env && late-env/bin/pip install -e ".[datasets]"
+late-env/bin/pip install -U "sentence-transformers>=6.2" flash-linear-attention pillow torch==2.6.0 torchvision==0.21.0
 ```
 
 ## Datasets
@@ -74,6 +86,71 @@ specter3-datasets verify ./specter3_data --release allenai/specter-bench@v1.1
 
 [`docs/datasets.md`](docs/datasets.md) covers the options, exit codes, output layout, release manifest
 format and the upstream adapters. Tests: `pytest tests/datasets` (no network).
+
+## Before you pull the data
+
+`specter3-datasets pull` (above) needs four things from you. Without the last three it still writes everything else and
+skips those parts; evaluation and training then skip them too, with a message.
+
+1. **Hugging Face access.** `hf auth login`, or `export HF_TOKEN=...`. While the data and model repositories are private
+   the account needs access to them, and a fine-grained token needs read permission for the `allenai` organization (and
+   "read access to public gated repos" for PatenTEB), not only for your own namespace.
+2. **PatenTEB (8 test sets).** Accept the terms on each dataset page with that account: `effect2full`,
+   `effect2substance`, `problem2full`, `problem2solution`, `retrieval_IN`, `retrieval_OUT`, `retrieval_MIXED` and
+   `title2full` under [huggingface.co/datalyes](https://huggingface.co/datalyes).
+3. **HealthVer (dev and test sets).** Download the MultiVerS archive and pass it to `pull` (do not extract it):
+   `curl -L -O https://scifact.s3.us-west-2.amazonaws.com/longchecker/latest/data.tar.gz`, then
+   `--source longchecker_data=data.tar.gz`.
+4. **BELB (training, dev and test sets).** Needs the UMLS 2017AA release, which requires a free UMLS licence; see the
+   Datasets section. Pass it with `--source umls_2017aa=umls-2017AA-full.zip`. The released models were trained with
+   BELB; without it the training configs run on the other ten datasets.
+
+The whole release, as this code expects it:
+
+```bash
+specter3-datasets pull --release allenai/specter-bench@v1.1 --out ./specter3_data \
+  --source longchecker_data=data.tar.gz --source umls_2017aa=umls-2017AA-full.zip
+export SPECTER3_DATA=./specter3_data
+```
+
+## Evaluation
+
+Run from the clone, with `SPECTER3_DATA` set to the folder holding the data release.
+
+```bash
+python scripts/evaluate.py --model specter3 --sets test                # ranking on the 54 test sets: nDCG@10, MRR
+python scripts/evaluate.py --model specter3 --sets test --retrieval    # whole-corpus retrieval: recall@k
+python scripts/evaluate.py --model specter3 --sets test --compress     # truncated and binary embeddings (also with --retrieval)
+python scripts/evaluate.py --model baselines --sets dev,test --rerankers
+python scripts/eval_scirepeval.py --model specter3                     # needs: pip install -e ".[scirepeval]"
+```
+
+`--model` takes a name or a group (`specter3`, `baselines`, `late`, `rerankers`) from `configs/eval/models.yaml`, or
+any Sentence Transformers id or local folder (`--model runs/specter3-small`). Results go to `results/<model>/`,
+embeddings are cached in `results/embeddings/<model>/`, and a rerun only computes what is missing; a folder is cached
+under its last two path components, so delete that cache after retraining into the same folder. For the released models
+the script prints the difference from the report's per-set values.
+
+Each call uses one GPU. To use several, start one call per GPU with a different `--model`
+(`CUDA_VISIBLE_DEVICES=1 python scripts/evaluate.py --model harrier-0.6b ...`); they can share `--out`.
+
+`--model late` (ranking only) runs in the late-interaction environment of Setup. Sets whose data is not in the data
+folder are skipped.
+
+## Training
+
+```bash
+export SPECTER3_DATA=./specter3_data
+bash scripts/train_recipe.sh configs/train/specter3-small.yaml     # 4 GPUs; NPROC=8 for specter3-large
+python scripts/train.py configs/train/specter3-base.yaml training.max_steps=10    # single process on one GPU, any key=value override
+```
+
+`configs/train/README.md` maps the report's recipe ladder and ablations to configs and overrides. Checkpoints go to
+`runs/<name>/`; `train_recipe.sh` resumes from the newest one. Datasets missing from the data folder are skipped with a
+warning (BELB needs a licensed UMLS copy to build). The release withholds some documents, so 12% of the `citations_mix5`
+rows and 4% of the `search` rows list fewer than 10 negatives; rows with fewer negatives than the config's
+`num_negatives` are not trained on (logged per dataset). SPECTER3-late: see the docstring of
+`late_interaction/train_colbert.py`.
 
 ## False-negative filter
 

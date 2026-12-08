@@ -1,19 +1,23 @@
 #!/usr/bin/env python3
-"""Continue a SPECTER3 dense checkpoint as a ColBERT (multi-vector) model.
+"""Fine-tune a late-interaction (multi-vector) model on the SPECTER3 training data.
 
-Builds a sentence-transformers 6 MultiVectorEncoder from a dense SentenceTransformer checkpoint
-(its Transformer weights; the last-token Pooling is dropped), adds a fresh 128-d token projection, a
-punctuation skiplist mask on documents and token-level L2 normalisation, optionally flips the decoder's
-attention to bidirectional, and trains with ColbertGistKLLoss (colbert_loss.py) on the training
-datasets of a specter3 recipe config (same rows, prompts, negatives and teacher scores as the dense run).
+Builds a sentence-transformers MultiVectorEncoder (from a released multi-vector model with --init-mv, or from a dense
+checkpoint: its Transformer weights, a fresh 128-d token projection, a punctuation skiplist mask on documents and
+token-level L2 normalisation) and trains it with ColbertGistKLLoss (colbert_loss.py) on the training datasets of a
+training config: the same rows, prompts, negatives and teacher scores as the dense models.
 
-Runs in <component>/.venv-colbert (sentence-transformers 6.2, no flash-attn -> sdpa).
+Needs sentence-transformers >= 6.2 and flash-linear-attention, in an environment separate from the dense trainer's.
+SPECTER3-late (4 GPUs; 512 rows per optimizer step):
 
-    torchrun --nproc_per_node 2 train_colbert.py --config configs/hybgate_psq.yaml \
-        --init /weka/aps/specter3/multitask_runs/mt_hyb_gate/checkpoint-1000 \
-        --out runs/hybgate_bidir_psq --bidirectional --max-steps 500
+    SPECTER3_DATA=<data folder> torchrun --nproc_per_node 4 late_interaction/train_colbert.py \
+        --config configs/train/specter3-base.yaml --out runs/specter3-late \
+        --init perplexity-ai/pplx-embed-v2-late-0.6b --init-mv --guide none --ddp-find-unused \
+        --lr 2e-5 --temperature 0.02 --kd-student-temp 0.02 --query-length 4096 --document-length 4096 \
+        --batch-size 32 --grad-accum 4 --mini-batch-size 32 --score-mini-batch-size 8 --mini-batch-pad-tokens 16384 \
+        --no-grad-ckpt --max-steps 1682 --stop-step 1682 --warmup-steps 168 --save-steps 20 --save-total-limit 2 \
+        --eval-save-steps 1682 --resume
 
-Resume: add --resume (picks up the last checkpoint-N in --out).
+The final weights are written to <out>/eval_ckpt/step-1682. Exit code 85 means SIGTERM was received: relaunch to resume.
 """
 from __future__ import annotations
 
@@ -26,9 +30,7 @@ import string
 import sys
 from pathlib import Path
 
-COMPONENT = Path(os.environ.get("SPECTER3_COMPONENT",
-                                "/weka/shriya/specter3/colbert_ft/repo_snapshot/specter3_training"))
-sys.path.insert(0, str(COMPONENT / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import signal
@@ -244,10 +246,9 @@ def parse_args():
                         "only costs an extra forward per layer)")
     p.add_argument("--save-steps", type=int, default=100)
     p.add_argument("--save-total-limit", type=int, default=None,
-                   help="keep only the newest N checkpoints locally (sync_run.sh mirrors every one to weka before deletion)")
+                   help="keep only the newest N checkpoints locally")
     p.add_argument("--logging-steps", type=int, default=5)
-    p.add_argument("--local-cache-dir", default="/weka/shriya/specter3/data")
-    p.add_argument("--max-rows", type=int, default=None, help="override every dataset's max_rows (smoke tests)")
+    p.add_argument("--max-rows", type=int, default=None, help="keep only the first N rows of every dataset (smoke tests)")
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--wandb", action="store_true")
     p.add_argument("--run-name", default=None)
@@ -255,7 +256,7 @@ def parse_args():
     p.add_argument("--stop-step", type=int, default=None,
                    help="stop after this optimizer step (the LR schedule is still built for --max-steps)")
     p.add_argument("--eval-save-steps", default="", help="comma list: weights-only snapshots at these steps -> OUT/eval_ckpt/step-N")
-    p.add_argument("--proj-init", default=None, help="PCA projection file from pca_init.py (C arms)")
+    p.add_argument("--proj-init", default=None, help="file with an initial projection matrix (torch.save of {'weight': [proj_dim, hidden]})")
     p.add_argument("--proj-lr-mult", type=float, default=1.0, help="projection head LR = this x --lr (separate param group)")
     p.add_argument("--no-instruction-mask", action="store_true")
     p.add_argument("--score-fn", choices=["meanmaxsim", "maxsim"], default="meanmaxsim",
@@ -298,7 +299,7 @@ def main():
     logging.basicConfig(level=logging.WARN, format="%(asctime)s %(name)s %(levelname)s %(message)s")
     for name in ("specter3", "colbert_ft"):
         logging.getLogger(name).setLevel(logging.INFO)
-    # 4 h process-group timeout: rank 0 builds the datasets from the weka cache inside main_process_first()
+    # 4 h process-group timeout: rank 0 builds the datasets inside main_process_first()
     # (~100 min for all 10 tasks) while the other ranks wait at a barrier; the default 10 min killed the run.
     state = PartialState(timeout=datetime.timedelta(hours=4))
     term = {"seen": False}
@@ -311,13 +312,10 @@ def main():
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
 
-    overrides = [f"data.local_cache_dir={args.local_cache_dir}"]
-    cfg = load_config([str(COMPONENT / "configs" / "base.yaml"), args.config], overrides=overrides)
+    cfg = load_config(args.config)
     train_specs = [d for d in cfg.data.datasets if d.split == "train"]
     for d in train_specs:
         d.query_group_label = True  # label = [gid, teacher scores...] always (staged rows carry it); masking is a loss flag
-        if args.max_rows is not None:
-            d.max_rows = args.max_rows
     torch.manual_seed(args.seed)
 
     model = build_model(args.init, bidirectional=args.bidirectional, proj_dim=args.proj_dim,
@@ -338,7 +336,7 @@ def main():
         staged_ok = args.staged_dir and all((Path(args.staged_dir) / d.name / "dataset_info.json").exists() for d in train_specs)
         train_sets = load_or_build_datasets(train_specs, cfg, staged_dir=args.staged_dir if (staged_ok or not args.max_rows) else None,
                                             save=state.is_main_process and not args.max_rows)
-        if args.max_rows and staged_ok:   # smoke tests: the first N staged rows of every task
+        if args.max_rows:   # smoke tests: the first N rows of every task
             train_sets = {n: ds.select(range(min(len(ds), args.max_rows))) for n, ds in train_sets.items()}
     prompts = build_prompts(train_specs, style=args.prompt_style, native=saved_prompts)
     if state.is_main_process:
@@ -411,7 +409,7 @@ def main():
         """Stop at --stop-step (schedule built for --max-steps), weights-only eval snapshots, SIGTERM -> checkpoint
         and stop, and a .complete marker per trainer checkpoint (a kill mid-write must not be resumed from)."""
         def on_train_begin(self, a, st, control, **kw):
-            sch = kw.get("lr_scheduler"); opt = kw.get("optimizer")
+            opt = kw.get("optimizer")
             if opt is not None and st.is_world_process_zero:
                 for i, g in enumerate(opt.param_groups):
                     log.info("[optim] group %d: %d tensors, %d params, lr(target)=%s initial_lr=%s wd=%s", i,
@@ -435,15 +433,16 @@ def main():
                 self._acc = 0.0
 
         def on_step_end(self, a, st, control, **kw):
-            if not st.is_world_process_zero:
-                return
-            self._tick("step")
-            if st.global_step in eval_steps:
-                save_weights(st.global_step)
+            if st.is_world_process_zero:
+                self._tick("step")
+                if st.global_step in eval_steps:
+                    save_weights(st.global_step)
+            # 2026-12-04 fix: every rank must stop at --stop-step. Before, only rank 0 did, so with stop_step < max_steps the other
+            # ranks went on to the next step and the job hung in mismatched NCCL collectives (smoke_optin_4g_481b, 4 h watchdog).
             if st.global_step >= stop_step:
                 control.should_save = True
                 control.should_training_stop = True
-            elif term["seen"]:
+            elif st.is_world_process_zero and term["seen"]:
                 control.should_save = True
                 control.should_training_stop = True
 

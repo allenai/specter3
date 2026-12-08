@@ -1,35 +1,18 @@
-"""Scorers and the per-query ranking loop.
+"""MaxSim scoring for late-interaction (multi-vector) models; used by specter3.eval.
 
-`score_samples` mirrors `PerQueryRerankingEvaluator._compute_per_query_scores`: encode each
-unique query / candidate once, rank every query against only its own positives + negatives, and
-accumulate metrics with the shared `per_query_eval` helpers. The scorer supplies the encode and
-score steps:
-
-  - MaxSimScorer : `MultiVectorEncoder` token embeddings scored with MaxSim. Encoding parks token
-                   embeddings on CPU in fp16; they are then packed into one `FlatTokenStore` on the
-                   device when they fit, and otherwise scored per query with the model's own
-                   `similarity()` (moving each query's candidates to the device).
-  - CosineScorer : dense `SentenceTransformer` + cos_sim, built like train.py's `build_model`
-                   (prompts cleared). Used to cross-check that samples and metrics match the
-                   training evaluator.
+MaxSimScorer encodes queries and documents with a `MultiVectorEncoder` (sentence-transformers >= 6.2). Token embeddings
+are parked on CPU in fp16, packed into one `FlatTokenStore` on the device when they fit, and otherwise scored per query
+with the model's own `similarity()`.
 """
 from __future__ import annotations
 
 import logging
-import time
 
-import numpy as np
 import torch
 from tqdm.auto import tqdm
 
-from specter3.per_query_eval import _accumulate_ranked_metrics, _empty_out
 
 logger = logging.getLogger(__name__)
-
-NDCG_AT_K = (1, 10, 100)  # same metric surface as train.py's build_evaluator
-MAP_AT_K = (10, 100)
-RECALL_AT_K = (1,)
-
 
 def resolve_device(device: str | None) -> str:
     if device:
@@ -229,99 +212,3 @@ class MaxSimScorer:
                 "query_expansion": dict(tr.query_expansion) if tr.query_expansion else None,
                 "document_length": self.doc_length, "similarity_fn": self.model.similarity_fn_name,
                 "attention": self.attention, "modules": [type(m).__name__ for m in self.model]}
-
-
-class CosineScorer:
-    """Dense bi-encoder, set up like train.py's `build_model` (no LoRA, prompts cleared)."""
-
-    score_function_name = "cosine"
-
-    def __init__(self, model_name: str, device: str, batch_size: int = 32,
-                 max_seq_length: int = 4096):
-        from sentence_transformers import SentenceTransformer
-
-        self.model = SentenceTransformer(model_name, device=device)
-        self.model.max_seq_length = max_seq_length
-        self.model.prompts = {"query": "", "document": ""}
-        self.model.default_prompt_name = None
-        self.device = device
-        self.batch_size = batch_size
-        self.query_cap = max_seq_length
-        self.tokenizer = self.model.tokenizer
-
-    def set_query_length(self, query_length: int | str) -> int:
-        return self.query_cap  # dense evals use one max_seq_length for both sides
-
-    def query_token_counts(self, texts: list[str]) -> list[int]:
-        enc = self.tokenizer(texts, add_special_tokens=True, truncation=False, verbose=False)
-        return [len(ids) for ids in enc["input_ids"]]
-
-    def encode_queries(self, texts: list[str]) -> None:
-        self._q = self.model.encode_query(texts, batch_size=self.batch_size, convert_to_tensor=True,
-                                          show_progress_bar=True)
-
-    def encode_documents(self, texts: list[str]) -> None:
-        self._d = self.model.encode_document(texts, batch_size=self.batch_size,
-                                             convert_to_tensor=True, show_progress_bar=True)
-
-    def score(self, qi: int, cand: list[int]) -> torch.Tensor:
-        from sentence_transformers.util import cos_sim
-        return cos_sim(self._q[qi], self._d[cand])[0].float().cpu()
-
-    def info(self) -> dict:
-        return {"score_function": self.score_function_name, "max_seq_length": self.query_cap}
-
-
-from specter3.per_query_eval import _graded_ndcg  # noqa: E402
-
-
-def score_samples(samples: list[dict], scorer, ndcg_at_k=NDCG_AT_K, map_at_k=MAP_AT_K,
-                  recall_at_k=RECALL_AT_K) -> tuple[dict, dict]:
-    """Per-query metric lists (`per_query_eval` layout) and run stats for one dataset."""
-    t0 = time.time()
-    q_texts = list(dict.fromkeys(s["query"] for s in samples))
-    q_idx = {t: i for i, t in enumerate(q_texts)}
-    # 2026-11-20: list-mode samples ({query, candidates: [(text, graded label)]}; gsrm, s2and) are scored like the dense
-    # ReviewerMatchEvaluator: nDCG with the labels as gains; mrr / map / recall treat label > 0 as relevant.
-    def _cands(s):
-        if "candidates" in s:
-            return [c[0] for c in s["candidates"]], [float(c[1] or 0) for c in s["candidates"]]
-        return s["positive"] + s["negative"], [1.0] * len(s["positive"]) + [0.0] * len(s["negative"])
-    d_texts = list(dict.fromkeys(t for s in samples for t in _cands(s)[0]))
-    d_idx = {t: i for i, t in enumerate(d_texts)}
-    n_tok = scorer.query_token_counts(q_texts)
-    n_trunc = sum(n > scorer.query_cap for n in n_tok)
-
-    scorer.encode_queries(q_texts)
-    t_q = time.time()
-    scorer.encode_documents(d_texts)
-    t_d = time.time()
-
-    out = _empty_out(list(ndcg_at_k), list(map_at_k), list(recall_at_k))
-    for s in tqdm(samples, desc="score", unit="query"):
-        texts, gains = _cands(s)
-        sims = scorer.score(q_idx[s["query"]], [d_idx[t] for t in texts])
-        order = torch.argsort(-sims).tolist()
-        is_rel = [1 if g > 0 else 0 for g in gains]
-        n_pos = sum(is_rel)
-        ranked = [is_rel[i] for i in order]
-        _accumulate_ranked_metrics(out, ranked, n_pos, list(ndcg_at_k), list(map_at_k),
-                                   recall_at_k=list(recall_at_k))
-        if "candidates" in s:  # graded gains replace the binary nDCG just appended
-            for k in ndcg_at_k:
-                out["ndcg"][k][-1] = _graded_ndcg([gains[i] for i in order], gains, k)
-    t_s = time.time()
-    stats = {
-        "n_samples": len(samples),
-        "n_unique_queries": len(q_texts),
-        "n_unique_documents": len(d_texts),
-        "query_cap_tokens": scorer.query_cap,
-        "query_tokens_median": float(np.median(n_tok)) if n_tok else 0.0,
-        "query_tokens_p90": float(np.percentile(n_tok, 90)) if n_tok else 0.0,
-        "n_queries_truncated": int(n_trunc),
-        "query_truncated_frac": n_trunc / len(q_texts) if q_texts else 0.0,
-        "seconds_encode_queries": t_q - t0,
-        "seconds_encode_documents": t_d - t_q,
-        "seconds_score": t_s - t_d,
-    }
-    return out, stats

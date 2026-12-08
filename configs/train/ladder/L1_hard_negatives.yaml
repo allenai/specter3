@@ -1,0 +1,14 @@
+# L1: multi-task training on each row's hard negatives only (five per row).
+base: ../specter3-base.yaml
+loss:
+  name: hard_neg_infonce
+  gist_distill_weight: 0.0
+  gist_mask_same_query: false
+  gist_mrl_dims: null
+data:
+  num_negatives: 5
+training:
+  output_dir: runs/ladder_L1
+wandb:
+  run_name: ladder_L1
+  run_group: ladder_L1

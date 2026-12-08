@@ -1,0 +1,1568 @@
+{
+ "specter3-small": {
+  "dev": {
+   "abstractive_descriptions": 0.964,
+   "belb_entity_linking": 0.927,
+   "bioasq_task_b_answer": 0.978,
+   "bioasq_synergy_paper": 0.937,
+   "bioasq_synergy_snippet": 0.936,
+   "citations_mix5_dev_in": 0.731,
+   "citations_mix5_dev_out": 0.72,
+   "cure": 0.708,
+   "gsrm": 0.794,
+   "healthver": 0.819,
+   "mdcr": 0.818,
+   "mesh_dev_in": 0.891,
+   "mesh_dev_out": 0.896,
+   "mir": 0.807,
+   "paper": 0.773,
+   "paper_long_query": 0.742,
+   "patent_citations_mix5_dev_in": 0.664,
+   "patent_citations_mix5_dev_out": 0.665,
+   "patentmatch": 0.572,
+   "qasper_evidence_reranking": 0.844,
+   "quote": 0.786,
+   "quote_long_context": 0.838,
+   "quote_long_query": 0.747,
+   "s2and": 0.937,
+   "scifact": 0.976,
+   "search_dev_in": 0.939,
+   "search_dev_out": 0.954,
+   "statement": 0.804
+  },
+  "test": {
+   "abstractive_descriptions": 0.967,
+   "adhteb": 0.87,
+   "belb_entity_linking": 0.933,
+   "bioasq_task_b_answer": 0.994,
+   "bioasq_synergy_paper": 0.956,
+   "bioasq_synergy_snippet": 0.969,
+   "citations_mix5_test_in": 0.736,
+   "citations_mix5_test_out": 0.719,
+   "cure": 0.704,
+   "healthver": 0.817,
+   "litsearch": 0.963,
+   "lrbench_pc": 0.903,
+   "lrbench_rc": 0.901,
+   "mdcr": 0.815,
+   "mesh_test_in": 0.89,
+   "mesh_test_out": 0.899,
+   "mir": 0.784,
+   "nfcorpus": 0.409,
+   "paper": 0.804,
+   "paper_long_query": 0.712,
+   "patent_citations_mix5_test_in": 0.683,
+   "patent_citations_mix5_test_out": 0.627,
+   "patenteb_effect2full": 0.925,
+   "patenteb_effect2substance": 0.917,
+   "patenteb_problem2full": 0.995,
+   "patenteb_problem2solution": 0.988,
+   "patenteb_retrieval_in": 0.975,
+   "patenteb_retrieval_mixed": 0.961,
+   "patenteb_retrieval_out": 0.883,
+   "patenteb_title2full": 0.997,
+   "patentmatch": 0.442,
+   "patrepeval_assignee_patent_match": 0.608,
+   "patrepeval_paper_patent_retrieval": 0.682,
+   "patrepeval_papers_cocite": 0.618,
+   "patrepeval_patent_cite": 0.626,
+   "patrepeval_patent_cocite": 0.598,
+   "patrepeval_patent_paper_citation": 0.613,
+   "patrepeval_ppp_paper_patent": 0.98,
+   "patrepeval_pqr_paper_patent": 0.658,
+   "patrepeval_pqr_patent_paper": 0.619,
+   "patrepeval_same_initial_assignee": 0.695,
+   "patrepeval_same_inventor": 0.68,
+   "qasper_evidence_reranking": 0.802,
+   "quote": 0.805,
+   "quote_long_context": 0.867,
+   "quote_long_query": 0.739,
+   "relish": 0.872,
+   "s2and": 0.935,
+   "scidocs": 0.442,
+   "search_test_in": 0.971,
+   "search_test_out": 0.953,
+   "statement": 0.855,
+   "trec_biogen": 0.884,
+   "trec_covid": 0.688
+  },
+  "retrieval": {
+   "abstractive_descriptions": {
+    "recall@10": 0.6946,
+    "recall@50": 0.9086,
+    "recall@100": 0.9481,
+    "recall@500": 0.994,
+    "recall@1000": 0.9987,
+    "ndcg10": 0.8834
+   },
+   "adhteb": {
+    "recall@10": 0.8558,
+    "recall@50": 0.955,
+    "recall@100": 0.9827,
+    "recall@500": 1.0,
+    "recall@1000": 1.0,
+    "ndcg10": 0.8021
+   },
+   "belb_entity_linking": {
+    "recall@10": 0.2674,
+    "recall@50": 0.4489,
+    "recall@100": 0.5387,
+    "recall@500": 0.769,
+    "recall@1000": 0.8679,
+    "ndcg10": 0.2149
+   },
+   "bioasq_task_b_answer": {
+    "recall@10": 0.5721,
+    "recall@50": 0.9525,
+    "recall@100": 0.9907,
+    "recall@500": 0.998,
+    "recall@1000": 0.9988,
+    "ndcg10": 0.9905
+   },
+   "bioasq_synergy_paper": {
+    "recall@10": 0.4865,
+    "recall@50": 0.8804,
+    "recall@100": 0.9565,
+    "recall@500": 0.994,
+    "recall@1000": 0.9977,
+    "ndcg10": 0.9541
+   },
+   "bioasq_synergy_snippet": {
+    "recall@10": 0.4541,
+    "recall@50": 0.871,
+    "recall@100": 0.9626,
+    "recall@500": 0.992,
+    "recall@1000": 0.9965,
+    "ndcg10": 0.9524
+   },
+   "citations_mix5_test_in": {
+    "recall@10": 0.4082,
+    "recall@50": 0.8048,
+    "recall@100": 0.8883,
+    "recall@500": 0.971,
+    "recall@1000": 0.9829,
+    "ndcg10": 0.9345
+   },
+   "citations_mix5_test_out": {
+    "recall@10": 0.3621,
+    "recall@50": 0.8022,
+    "recall@100": 0.8893,
+    "recall@500": 0.973,
+    "recall@1000": 0.9863,
+    "ndcg10": 0.9262
+   },
+   "cure": {
+    "recall@10": 0.4183,
+    "recall@50": 0.7846,
+    "recall@100": 0.8921,
+    "recall@500": 0.99,
+    "recall@1000": 0.9967,
+    "ndcg10": 0.8763
+   },
+   "healthver": {
+    "recall@10": 0.2664,
+    "recall@50": 0.7273,
+    "recall@100": 0.8571,
+    "recall@500": 0.973,
+    "recall@1000": 0.9918,
+    "ndcg10": 0.7783
+   },
+   "litsearch": {
+    "recall@10": 0.9011,
+    "recall@50": 0.968,
+    "recall@100": 0.9863,
+    "recall@500": 1.0,
+    "recall@1000": 1.0,
+    "ndcg10": 0.8617
+   },
+   "lrbench_pc": {
+    "recall@10": 0.8632,
+    "recall@50": 0.96,
+    "recall@100": 0.9836,
+    "recall@500": 1.0,
+    "recall@1000": 1.0,
+    "ndcg10": 0.8012
+   },
+   "lrbench_rc": {
+    "recall@10": 0.786,
+    "recall@50": 0.932,
+    "recall@100": 0.9678,
+    "recall@500": 1.0,
+    "recall@1000": 1.0,
+    "ndcg10": 0.7406
+   },
+   "mdcr": {
+    "recall@10": 0.8181,
+    "recall@50": 0.9508,
+    "recall@100": 0.9757,
+    "recall@500": 0.998,
+    "recall@1000": 0.9996,
+    "ndcg10": 0.8333
+   },
+   "mesh_test_in": {
+    "recall@10": 0.2648,
+    "recall@50": 0.6233,
+    "recall@100": 0.7772,
+    "recall@500": 0.955,
+    "recall@1000": 0.9826,
+    "ndcg10": 0.8274
+   },
+   "mesh_test_out": {
+    "recall@10": 0.2504,
+    "recall@50": 0.6194,
+    "recall@100": 0.7809,
+    "recall@500": 0.963,
+    "recall@1000": 0.9848,
+    "ndcg10": 0.8559
+   },
+   "mir": {
+    "recall@10": 0.8246,
+    "recall@50": 0.916,
+    "recall@100": 0.9437,
+    "recall@500": 1.0,
+    "recall@1000": 1.0,
+    "ndcg10": 0.7894
+   },
+   "nfcorpus": {
+    "recall@10": 0.2451,
+    "recall@50": 0.4151,
+    "recall@100": 0.4848,
+    "recall@500": 0.659,
+    "recall@1000": 0.7617,
+    "ndcg10": 0.627
+   },
+   "paper": {
+    "recall@10": 0.4327,
+    "recall@50": 0.8626,
+    "recall@100": 0.9254,
+    "recall@500": 0.98,
+    "recall@1000": 0.9895,
+    "ndcg10": 0.8245
+   },
+   "paper_long_query": {
+    "recall@10": 0.6027,
+    "recall@50": 0.9436,
+    "recall@100": 0.9758,
+    "recall@500": 0.997,
+    "recall@1000": 0.9992,
+    "ndcg10": 0.8115
+   },
+   "patent_citations_mix5_test_in": {
+    "recall@10": 0.2524,
+    "recall@50": 0.5701,
+    "recall@100": 0.6793,
+    "recall@500": 0.863,
+    "recall@1000": 0.9092,
+    "ndcg10": 0.8196
+   },
+   "patent_citations_mix5_test_out": {
+    "recall@10": 0.3082,
+    "recall@50": 0.6227,
+    "recall@100": 0.7359,
+    "recall@500": 0.891,
+    "recall@1000": 0.9274,
+    "ndcg10": 0.7291
+   },
+   "patenteb_effect2full": {
+    "recall@10": 0.7887,
+    "recall@50": 0.8967,
+    "recall@100": 0.9299,
+    "recall@500": 0.98,
+    "recall@1000": 0.9919,
+    "ndcg10": 0.7484
+   },
+   "patenteb_effect2substance": {
+    "recall@10": 0.7192,
+    "recall@50": 0.8674,
+    "recall@100": 0.9075,
+    "recall@500": 0.978,
+    "recall@1000": 0.9889,
+    "ndcg10": 0.6888
+   },
+   "patenteb_problem2full": {
+    "recall@10": 0.887,
+    "recall@50": 0.945,
+    "recall@100": 0.9628,
+    "recall@500": 0.996,
+    "recall@1000": 0.9987,
+    "ndcg10": 0.8491
+   },
+   "patenteb_problem2solution": {
+    "recall@10": 0.8151,
+    "recall@50": 0.9185,
+    "recall@100": 0.9466,
+    "recall@500": 0.99,
+    "recall@1000": 0.995,
+    "ndcg10": 0.7807
+   },
+   "patenteb_retrieval_in": {
+    "recall@10": 0.6757,
+    "recall@50": 0.88,
+    "recall@100": 0.9269,
+    "recall@500": 0.992,
+    "recall@1000": 0.9974,
+    "ndcg10": 0.6277
+   },
+   "patenteb_retrieval_mixed": {
+    "recall@10": 0.6038,
+    "recall@50": 0.8318,
+    "recall@100": 0.9114,
+    "recall@500": 0.986,
+    "recall@1000": 0.9943,
+    "ndcg10": 0.5683
+   },
+   "patenteb_retrieval_out": {
+    "recall@10": 0.341,
+    "recall@50": 0.6458,
+    "recall@100": 0.7639,
+    "recall@500": 0.948,
+    "recall@1000": 0.9762,
+    "ndcg10": 0.499
+   },
+   "patenteb_title2full": {
+    "recall@10": 0.6732,
+    "recall@50": 0.8571,
+    "recall@100": 0.9198,
+    "recall@500": 0.991,
+    "recall@1000": 0.9975,
+    "ndcg10": 0.8032
+   },
+   "patentmatch": {
+    "recall@10": 0.3627,
+    "recall@50": 0.6443,
+    "recall@100": 0.7508,
+    "recall@500": 0.919,
+    "recall@1000": 0.9584,
+    "ndcg10": 0.6393
+   },
+   "patrepeval_assignee_patent_match": {
+    "recall@10": 0.4047,
+    "recall@50": 0.5379,
+    "recall@100": 0.5984,
+    "recall@500": 0.726,
+    "recall@1000": 0.7856,
+    "ndcg10": 0.5163
+   },
+   "patrepeval_paper_patent_retrieval": {
+    "recall@10": 0.5119,
+    "recall@50": 0.7796,
+    "recall@100": 0.8543,
+    "recall@500": 0.966,
+    "recall@1000": 0.9843,
+    "ndcg10": 0.7419
+   },
+   "patrepeval_papers_cocite": {
+    "recall@10": 0.1754,
+    "recall@50": 0.2888,
+    "recall@100": 0.3303,
+    "recall@500": 0.455,
+    "recall@1000": 0.5205,
+    "ndcg10": 0.2281
+   },
+   "patrepeval_patent_cite": {
+    "recall@10": 0.4443,
+    "recall@50": 0.7357,
+    "recall@100": 0.8211,
+    "recall@500": 0.95,
+    "recall@1000": 0.9731,
+    "ndcg10": 0.7534
+   },
+   "patrepeval_patent_cocite": {
+    "recall@10": 0.2054,
+    "recall@50": 0.3384,
+    "recall@100": 0.414,
+    "recall@500": 0.597,
+    "recall@1000": 0.6791,
+    "ndcg10": 0.3843
+   },
+   "patrepeval_patent_paper_citation": {
+    "recall@10": 0.3303,
+    "recall@50": 0.639,
+    "recall@100": 0.7471,
+    "recall@500": 0.912,
+    "recall@1000": 0.948,
+    "ndcg10": 0.7708
+   },
+   "patrepeval_ppp_paper_patent": {
+    "recall@10": 0.9956,
+    "recall@50": 0.9988,
+    "recall@100": 0.9995,
+    "recall@500": 1.0,
+    "recall@1000": 1.0,
+    "ndcg10": 0.9829
+   },
+   "patrepeval_pqr_paper_patent": {
+    "recall@10": 0.3717,
+    "recall@50": 0.6822,
+    "recall@100": 0.8017,
+    "recall@500": 0.958,
+    "recall@1000": 0.981,
+    "ndcg10": 0.6784
+   },
+   "patrepeval_pqr_patent_paper": {
+    "recall@10": 0.1769,
+    "recall@50": 0.4047,
+    "recall@100": 0.534,
+    "recall@500": 0.778,
+    "recall@1000": 0.8489,
+    "ndcg10": 0.753
+   },
+   "patrepeval_same_initial_assignee": {
+    "recall@10": 0.2968,
+    "recall@50": 0.4162,
+    "recall@100": 0.469,
+    "recall@500": 0.602,
+    "recall@1000": 0.6648,
+    "ndcg10": 0.4879
+   },
+   "patrepeval_same_inventor": {
+    "recall@10": 0.1501,
+    "recall@50": 0.2301,
+    "recall@100": 0.277,
+    "recall@500": 0.409,
+    "recall@1000": 0.4747,
+    "ndcg10": 0.2751
+   },
+   "qasper_evidence_reranking": {
+    "recall@10": 0.7884,
+    "recall@50": 0.9151,
+    "recall@100": 0.9417,
+    "recall@500": 0.993,
+    "recall@1000": 0.9987,
+    "ndcg10": 0.7443
+   },
+   "quote": {
+    "recall@10": 0.4372,
+    "recall@50": 0.813,
+    "recall@100": 0.8898,
+    "recall@500": 0.97,
+    "recall@1000": 0.9853,
+    "ndcg10": 0.7992
+   },
+   "quote_long_context": {
+    "recall@10": 0.7045,
+    "recall@50": 0.949,
+    "recall@100": 0.9736,
+    "recall@500": 0.995,
+    "recall@1000": 0.9998,
+    "ndcg10": 0.837
+   },
+   "quote_long_query": {
+    "recall@10": 0.5162,
+    "recall@50": 0.7899,
+    "recall@100": 0.8771,
+    "recall@500": 0.975,
+    "recall@1000": 0.9852,
+    "ndcg10": 0.7546
+   },
+   "relish": {
+    "recall@10": 0.5382,
+    "recall@50": 0.9407,
+    "recall@100": 0.9732,
+    "recall@500": 0.997,
+    "recall@1000": 0.9987,
+    "ndcg10": 0.9475
+   },
+   "s2and": {
+    "recall@10": 0.8419,
+    "recall@50": 0.949,
+    "recall@100": 0.9786,
+    "recall@500": 0.9989,
+    "recall@1000": 1.0,
+    "ndcg10": 0.8538
+   },
+   "scidocs": {
+    "recall@10": 0.1746,
+    "recall@50": 0.3866,
+    "recall@100": 0.5485,
+    "recall@500": 0.885,
+    "recall@1000": 0.9357,
+    "ndcg10": 0.2863
+   },
+   "search_test_in": {
+    "recall@10": 0.8405,
+    "recall@50": 0.9591,
+    "recall@100": 0.9784,
+    "recall@500": 0.998,
+    "recall@1000": 0.9994,
+    "ndcg10": 0.9396
+   },
+   "search_test_out": {
+    "recall@10": 0.787,
+    "recall@50": 0.9445,
+    "recall@100": 0.9734,
+    "recall@500": 0.996,
+    "recall@1000": 0.9984,
+    "ndcg10": 0.9226
+   },
+   "statement": {
+    "recall@10": 0.6488,
+    "recall@50": 0.9019,
+    "recall@100": 0.9567,
+    "recall@500": 0.996,
+    "recall@1000": 0.9988,
+    "ndcg10": 0.8069
+   },
+   "trec_biogen": {
+    "recall@10": 0.4258,
+    "recall@50": 0.8725,
+    "recall@100": 0.9413,
+    "recall@500": 0.991,
+    "recall@1000": 0.9983,
+    "ndcg10": 0.8511
+   },
+   "trec_covid": {
+    "recall@10": 0.0238,
+    "recall@50": 0.1104,
+    "recall@100": 0.202,
+    "recall@500": 0.567,
+    "recall@1000": 0.7233,
+    "ndcg10": 0.9864
+   }
+  }
+ },
+ "specter3-base": {
+  "dev": {
+   "abstractive_descriptions": 0.977,
+   "belb_entity_linking": 0.975,
+   "bioasq_task_b_answer": 0.979,
+   "bioasq_synergy_paper": 0.949,
+   "bioasq_synergy_snippet": 0.943,
+   "citations_mix5_dev_in": 0.751,
+   "citations_mix5_dev_out": 0.737,
+   "cure": 0.786,
+   "gsrm": 0.817,
+   "healthver": 0.862,
+   "mdcr": 0.84,
+   "mesh_dev_in": 0.896,
+   "mesh_dev_out": 0.908,
+   "mir": 0.833,
+   "paper": 0.801,
+   "paper_long_query": 0.791,
+   "patent_citations_mix5_dev_in": 0.696,
+   "patent_citations_mix5_dev_out": 0.707,
+   "patentmatch": 0.596,
+   "qasper_evidence_reranking": 0.924,
+   "quote": 0.836,
+   "quote_long_context": 0.849,
+   "quote_long_query": 0.859,
+   "s2and": 0.947,
+   "scifact": 0.993,
+   "search_dev_in": 0.964,
+   "search_dev_out": 0.969,
+   "statement": 0.822
+  },
+  "test": {
+   "abstractive_descriptions": 0.978,
+   "adhteb": 0.918,
+   "belb_entity_linking": 0.974,
+   "bioasq_task_b_answer": 0.995,
+   "bioasq_synergy_paper": 0.964,
+   "bioasq_synergy_snippet": 0.976,
+   "citations_mix5_test_in": 0.76,
+   "citations_mix5_test_out": 0.743,
+   "cure": 0.776,
+   "healthver": 0.862,
+   "litsearch": 0.973,
+   "lrbench_pc": 0.912,
+   "lrbench_rc": 0.916,
+   "mdcr": 0.843,
+   "mesh_test_in": 0.9,
+   "mesh_test_out": 0.917,
+   "mir": 0.809,
+   "nfcorpus": 0.423,
+   "paper": 0.829,
+   "paper_long_query": 0.741,
+   "patent_citations_mix5_test_in": 0.709,
+   "patent_citations_mix5_test_out": 0.663,
+   "patenteb_effect2full": 0.929,
+   "patenteb_effect2substance": 0.915,
+   "patenteb_problem2full": 0.993,
+   "patenteb_problem2solution": 0.988,
+   "patenteb_retrieval_in": 0.981,
+   "patenteb_retrieval_mixed": 0.974,
+   "patenteb_retrieval_out": 0.906,
+   "patenteb_title2full": 0.995,
+   "patentmatch": 0.468,
+   "patrepeval_assignee_patent_match": 0.622,
+   "patrepeval_paper_patent_retrieval": 0.727,
+   "patrepeval_papers_cocite": 0.659,
+   "patrepeval_patent_cite": 0.664,
+   "patrepeval_patent_cocite": 0.635,
+   "patrepeval_patent_paper_citation": 0.675,
+   "patrepeval_ppp_paper_patent": 0.987,
+   "patrepeval_pqr_paper_patent": 0.704,
+   "patrepeval_pqr_patent_paper": 0.681,
+   "patrepeval_same_initial_assignee": 0.731,
+   "patrepeval_same_inventor": 0.72,
+   "qasper_evidence_reranking": 0.905,
+   "quote": 0.841,
+   "quote_long_context": 0.877,
+   "quote_long_query": 0.84,
+   "relish": 0.882,
+   "s2and": 0.943,
+   "scidocs": 0.486,
+   "search_test_in": 0.98,
+   "search_test_out": 0.959,
+   "statement": 0.87,
+   "trec_biogen": 0.906,
+   "trec_covid": 0.694
+  },
+  "retrieval": {
+   "abstractive_descriptions": {
+    "recall@10": 0.7188,
+    "recall@50": 0.9346,
+    "recall@100": 0.9662,
+    "recall@500": 0.997,
+    "recall@1000": 0.9991,
+    "ndcg10": 0.9195
+   },
+   "adhteb": {
+    "recall@10": 0.9058,
+    "recall@50": 0.988,
+    "recall@100": 0.9985,
+    "recall@500": 1.0,
+    "recall@1000": 1.0,
+    "ndcg10": 0.8568
+   },
+   "belb_entity_linking": {
+    "recall@10": 0.2957,
+    "recall@50": 0.4834,
+    "recall@100": 0.5578,
+    "recall@500": 0.766,
+    "recall@1000": 0.8639,
+    "ndcg10": 0.2445
+   },
+   "bioasq_task_b_answer": {
+    "recall@10": 0.5746,
+    "recall@50": 0.9509,
+    "recall@100": 0.9905,
+    "recall@500": 0.999,
+    "recall@1000": 0.9991,
+    "ndcg10": 0.9941
+   },
+   "bioasq_synergy_paper": {
+    "recall@10": 0.4962,
+    "recall@50": 0.8908,
+    "recall@100": 0.9621,
+    "recall@500": 0.996,
+    "recall@1000": 0.9984,
+    "ndcg10": 0.9648
+   },
+   "bioasq_synergy_snippet": {
+    "recall@10": 0.4572,
+    "recall@50": 0.8785,
+    "recall@100": 0.9672,
+    "recall@500": 0.995,
+    "recall@1000": 0.9964,
+    "ndcg10": 0.9582
+   },
+   "citations_mix5_test_in": {
+    "recall@10": 0.4158,
+    "recall@50": 0.8296,
+    "recall@100": 0.9029,
+    "recall@500": 0.974,
+    "recall@1000": 0.9849,
+    "ndcg10": 0.947
+   },
+   "citations_mix5_test_out": {
+    "recall@10": 0.371,
+    "recall@50": 0.8262,
+    "recall@100": 0.9066,
+    "recall@500": 0.979,
+    "recall@1000": 0.9881,
+    "ndcg10": 0.9433
+   },
+   "cure": {
+    "recall@10": 0.4306,
+    "recall@50": 0.8041,
+    "recall@100": 0.91,
+    "recall@500": 0.992,
+    "recall@1000": 0.9978,
+    "ndcg10": 0.9037
+   },
+   "healthver": {
+    "recall@10": 0.2752,
+    "recall@50": 0.7596,
+    "recall@100": 0.8763,
+    "recall@500": 0.972,
+    "recall@1000": 0.9904,
+    "ndcg10": 0.8005
+   },
+   "litsearch": {
+    "recall@10": 0.933,
+    "recall@50": 0.986,
+    "recall@100": 0.9931,
+    "recall@500": 1.0,
+    "recall@1000": 1.0,
+    "ndcg10": 0.8937
+   },
+   "lrbench_pc": {
+    "recall@10": 0.8809,
+    "recall@50": 0.97,
+    "recall@100": 0.9929,
+    "recall@500": 1.0,
+    "recall@1000": 1.0,
+    "ndcg10": 0.8329
+   },
+   "lrbench_rc": {
+    "recall@10": 0.8134,
+    "recall@50": 0.951,
+    "recall@100": 0.9775,
+    "recall@500": 1.0,
+    "recall@1000": 1.0,
+    "ndcg10": 0.7743
+   },
+   "mdcr": {
+    "recall@10": 0.8431,
+    "recall@50": 0.9594,
+    "recall@100": 0.9839,
+    "recall@500": 0.999,
+    "recall@1000": 0.9999,
+    "ndcg10": 0.8609
+   },
+   "mesh_test_in": {
+    "recall@10": 0.2664,
+    "recall@50": 0.6479,
+    "recall@100": 0.8044,
+    "recall@500": 0.961,
+    "recall@1000": 0.9818,
+    "ndcg10": 0.8341
+   },
+   "mesh_test_out": {
+    "recall@10": 0.2561,
+    "recall@50": 0.6416,
+    "recall@100": 0.8077,
+    "recall@500": 0.969,
+    "recall@1000": 0.9877,
+    "ndcg10": 0.8716
+   },
+   "mir": {
+    "recall@10": 0.8413,
+    "recall@50": 0.935,
+    "recall@100": 0.9565,
+    "recall@500": 1.0,
+    "recall@1000": 1.0,
+    "ndcg10": 0.8076
+   },
+   "nfcorpus": {
+    "recall@10": 0.2555,
+    "recall@50": 0.4364,
+    "recall@100": 0.4975,
+    "recall@500": 0.671,
+    "recall@1000": 0.7668,
+    "ndcg10": 0.6591
+   },
+   "paper": {
+    "recall@10": 0.4536,
+    "recall@50": 0.8793,
+    "recall@100": 0.9445,
+    "recall@500": 0.986,
+    "recall@1000": 0.9941,
+    "ndcg10": 0.8508
+   },
+   "paper_long_query": {
+    "recall@10": 0.6228,
+    "recall@50": 0.9642,
+    "recall@100": 0.9864,
+    "recall@500": 0.998,
+    "recall@1000": 0.9998,
+    "ndcg10": 0.8396
+   },
+   "patent_citations_mix5_test_in": {
+    "recall@10": 0.2653,
+    "recall@50": 0.6039,
+    "recall@100": 0.7129,
+    "recall@500": 0.876,
+    "recall@1000": 0.916,
+    "ndcg10": 0.8429
+   },
+   "patent_citations_mix5_test_out": {
+    "recall@10": 0.3339,
+    "recall@50": 0.6696,
+    "recall@100": 0.773,
+    "recall@500": 0.903,
+    "recall@1000": 0.9337,
+    "ndcg10": 0.7745
+   },
+   "patenteb_effect2full": {
+    "recall@10": 0.7978,
+    "recall@50": 0.9143,
+    "recall@100": 0.9461,
+    "recall@500": 0.985,
+    "recall@1000": 0.9967,
+    "ndcg10": 0.7865
+   },
+   "patenteb_effect2substance": {
+    "recall@10": 0.7417,
+    "recall@50": 0.8795,
+    "recall@100": 0.9121,
+    "recall@500": 0.977,
+    "recall@1000": 0.9894,
+    "ndcg10": 0.7061
+   },
+   "patenteb_problem2full": {
+    "recall@10": 0.9002,
+    "recall@50": 0.9573,
+    "recall@100": 0.9732,
+    "recall@500": 0.995,
+    "recall@1000": 0.999,
+    "ndcg10": 0.8673
+   },
+   "patenteb_problem2solution": {
+    "recall@10": 0.858,
+    "recall@50": 0.9468,
+    "recall@100": 0.9744,
+    "recall@500": 0.991,
+    "recall@1000": 0.9937,
+    "ndcg10": 0.8111
+   },
+   "patenteb_retrieval_in": {
+    "recall@10": 0.7283,
+    "recall@50": 0.9211,
+    "recall@100": 0.9576,
+    "recall@500": 0.996,
+    "recall@1000": 0.9985,
+    "ndcg10": 0.6875
+   },
+   "patenteb_retrieval_mixed": {
+    "recall@10": 0.6683,
+    "recall@50": 0.885,
+    "recall@100": 0.9478,
+    "recall@500": 0.994,
+    "recall@1000": 0.9971,
+    "ndcg10": 0.6424
+   },
+   "patenteb_retrieval_out": {
+    "recall@10": 0.3939,
+    "recall@50": 0.7339,
+    "recall@100": 0.8406,
+    "recall@500": 0.964,
+    "recall@1000": 0.9793,
+    "ndcg10": 0.58
+   },
+   "patenteb_title2full": {
+    "recall@10": 0.7063,
+    "recall@50": 0.8957,
+    "recall@100": 0.9467,
+    "recall@500": 0.993,
+    "recall@1000": 0.9979,
+    "ndcg10": 0.8463
+   },
+   "patentmatch": {
+    "recall@10": 0.3944,
+    "recall@50": 0.7073,
+    "recall@100": 0.8057,
+    "recall@500": 0.945,
+    "recall@1000": 0.9785,
+    "ndcg10": 0.6937
+   },
+   "patrepeval_assignee_patent_match": {
+    "recall@10": 0.3948,
+    "recall@50": 0.5399,
+    "recall@100": 0.602,
+    "recall@500": 0.743,
+    "recall@1000": 0.8018,
+    "ndcg10": 0.5
+   },
+   "patrepeval_paper_patent_retrieval": {
+    "recall@10": 0.5321,
+    "recall@50": 0.7995,
+    "recall@100": 0.878,
+    "recall@500": 0.97,
+    "recall@1000": 0.9851,
+    "ndcg10": 0.7678
+   },
+   "patrepeval_papers_cocite": {
+    "recall@10": 0.1918,
+    "recall@50": 0.2975,
+    "recall@100": 0.352,
+    "recall@500": 0.477,
+    "recall@1000": 0.5333,
+    "ndcg10": 0.2458
+   },
+   "patrepeval_patent_cite": {
+    "recall@10": 0.4678,
+    "recall@50": 0.7704,
+    "recall@100": 0.86,
+    "recall@500": 0.962,
+    "recall@1000": 0.9802,
+    "ndcg10": 0.7856
+   },
+   "patrepeval_patent_cocite": {
+    "recall@10": 0.2095,
+    "recall@50": 0.3598,
+    "recall@100": 0.4496,
+    "recall@500": 0.624,
+    "recall@1000": 0.7078,
+    "ndcg10": 0.3915
+   },
+   "patrepeval_patent_paper_citation": {
+    "recall@10": 0.3539,
+    "recall@50": 0.6712,
+    "recall@100": 0.7851,
+    "recall@500": 0.923,
+    "recall@1000": 0.9517,
+    "ndcg10": 0.8044
+   },
+   "patrepeval_ppp_paper_patent": {
+    "recall@10": 0.996,
+    "recall@50": 0.9995,
+    "recall@100": 0.9998,
+    "recall@500": 1.0,
+    "recall@1000": 1.0,
+    "ndcg10": 0.9876
+   },
+   "patrepeval_pqr_paper_patent": {
+    "recall@10": 0.3991,
+    "recall@50": 0.7115,
+    "recall@100": 0.8272,
+    "recall@500": 0.965,
+    "recall@1000": 0.9846,
+    "ndcg10": 0.7164
+   },
+   "patrepeval_pqr_patent_paper": {
+    "recall@10": 0.1855,
+    "recall@50": 0.4365,
+    "recall@100": 0.5758,
+    "recall@500": 0.796,
+    "recall@1000": 0.8564,
+    "ndcg10": 0.7759
+   },
+   "patrepeval_same_initial_assignee": {
+    "recall@10": 0.2925,
+    "recall@50": 0.4217,
+    "recall@100": 0.4808,
+    "recall@500": 0.613,
+    "recall@1000": 0.6743,
+    "ndcg10": 0.4778
+   },
+   "patrepeval_same_inventor": {
+    "recall@10": 0.1481,
+    "recall@50": 0.2371,
+    "recall@100": 0.285,
+    "recall@500": 0.423,
+    "recall@1000": 0.5003,
+    "ndcg10": 0.2768
+   },
+   "qasper_evidence_reranking": {
+    "recall@10": 0.8825,
+    "recall@50": 0.9578,
+    "recall@100": 0.9815,
+    "recall@500": 0.998,
+    "recall@1000": 1.0,
+    "ndcg10": 0.8328
+   },
+   "quote": {
+    "recall@10": 0.4563,
+    "recall@50": 0.8455,
+    "recall@100": 0.9134,
+    "recall@500": 0.984,
+    "recall@1000": 0.9918,
+    "ndcg10": 0.8238
+   },
+   "quote_long_context": {
+    "recall@10": 0.7135,
+    "recall@50": 0.9491,
+    "recall@100": 0.9767,
+    "recall@500": 0.998,
+    "recall@1000": 0.9991,
+    "ndcg10": 0.8414
+   },
+   "quote_long_query": {
+    "recall@10": 0.5165,
+    "recall@50": 0.8106,
+    "recall@100": 0.8805,
+    "recall@500": 0.967,
+    "recall@1000": 0.9865,
+    "ndcg10": 0.7471
+   },
+   "relish": {
+    "recall@10": 0.5416,
+    "recall@50": 0.9435,
+    "recall@100": 0.9777,
+    "recall@500": 0.997,
+    "recall@1000": 0.999,
+    "ndcg10": 0.9506
+   },
+   "s2and": {
+    "recall@10": 0.8502,
+    "recall@50": 0.952,
+    "recall@100": 0.9806,
+    "recall@500": 0.9991,
+    "recall@1000": 1.0,
+    "ndcg10": 0.866
+   },
+   "scidocs": {
+    "recall@10": 0.3518,
+    "recall@50": 0.6459,
+    "recall@100": 0.765,
+    "recall@500": 0.923,
+    "recall@1000": 0.9543,
+    "ndcg10": 0.6116
+   },
+   "search_test_in": {
+    "recall@10": 0.8508,
+    "recall@50": 0.9709,
+    "recall@100": 0.9856,
+    "recall@500": 0.998,
+    "recall@1000": 0.9996,
+    "ndcg10": 0.9486
+   },
+   "search_test_out": {
+    "recall@10": 0.7959,
+    "recall@50": 0.9559,
+    "recall@100": 0.9837,
+    "recall@500": 0.998,
+    "recall@1000": 0.9994,
+    "ndcg10": 0.934
+   },
+   "statement": {
+    "recall@10": 0.6715,
+    "recall@50": 0.9221,
+    "recall@100": 0.9711,
+    "recall@500": 0.998,
+    "recall@1000": 0.9995,
+    "ndcg10": 0.8344
+   },
+   "trec_biogen": {
+    "recall@10": 0.435,
+    "recall@50": 0.8918,
+    "recall@100": 0.9516,
+    "recall@500": 0.995,
+    "recall@1000": 0.9983,
+    "ndcg10": 0.8688
+   },
+   "trec_covid": {
+    "recall@10": 0.024,
+    "recall@50": 0.1146,
+    "recall@100": 0.2098,
+    "recall@500": 0.579,
+    "recall@1000": 0.7318,
+    "ndcg10": 0.9935
+   }
+  }
+ },
+ "specter3-large": {
+  "dev": {
+   "abstractive_descriptions": 0.982,
+   "belb_entity_linking": 0.984,
+   "bioasq_task_b_answer": 0.987,
+   "bioasq_synergy_paper": 0.957,
+   "bioasq_synergy_snippet": 0.966,
+   "citations_mix5_dev_in": 0.767,
+   "citations_mix5_dev_out": 0.763,
+   "cure": 0.815,
+   "gsrm": 0.849,
+   "healthver": 0.856,
+   "mdcr": 0.863,
+   "mesh_dev_in": 0.9,
+   "mesh_dev_out": 0.91,
+   "mir": 0.87,
+   "paper": 0.813,
+   "paper_long_query": 0.8,
+   "patent_citations_mix5_dev_in": 0.731,
+   "patent_citations_mix5_dev_out": 0.744,
+   "patentmatch": 0.623,
+   "qasper_evidence_reranking": 0.965,
+   "quote": 0.824,
+   "quote_long_context": 0.857,
+   "quote_long_query": 0.825,
+   "s2and": 0.956,
+   "scifact": 0.993,
+   "search_dev_in": 0.952,
+   "search_dev_out": 0.965,
+   "statement": 0.848
+  },
+  "test": {
+   "abstractive_descriptions": 0.982,
+   "adhteb": 0.96,
+   "belb_entity_linking": 0.983,
+   "bioasq_task_b_answer": 0.997,
+   "bioasq_synergy_paper": 0.973,
+   "bioasq_synergy_snippet": 0.984,
+   "citations_mix5_test_in": 0.774,
+   "citations_mix5_test_out": 0.76,
+   "cure": 0.781,
+   "healthver": 0.854,
+   "litsearch": 0.987,
+   "lrbench_pc": 0.907,
+   "lrbench_rc": 0.919,
+   "mdcr": 0.871,
+   "mesh_test_in": 0.897,
+   "mesh_test_out": 0.918,
+   "mir": 0.833,
+   "nfcorpus": 0.441,
+   "paper": 0.841,
+   "paper_long_query": 0.762,
+   "patent_citations_mix5_test_in": 0.743,
+   "patent_citations_mix5_test_out": 0.72,
+   "patenteb_effect2full": 0.928,
+   "patenteb_effect2substance": 0.934,
+   "patenteb_problem2full": 0.994,
+   "patenteb_problem2solution": 0.993,
+   "patenteb_retrieval_in": 0.989,
+   "patenteb_retrieval_mixed": 0.982,
+   "patenteb_retrieval_out": 0.935,
+   "patenteb_title2full": 0.996,
+   "patentmatch": 0.49,
+   "patrepeval_assignee_patent_match": 0.645,
+   "patrepeval_paper_patent_retrieval": 0.762,
+   "patrepeval_papers_cocite": 0.683,
+   "patrepeval_patent_cite": 0.725,
+   "patrepeval_patent_cocite": 0.671,
+   "patrepeval_patent_paper_citation": 0.729,
+   "patrepeval_ppp_paper_patent": 0.985,
+   "patrepeval_pqr_paper_patent": 0.758,
+   "patrepeval_pqr_patent_paper": 0.719,
+   "patrepeval_same_initial_assignee": 0.759,
+   "patrepeval_same_inventor": 0.751,
+   "qasper_evidence_reranking": 0.956,
+   "quote": 0.846,
+   "quote_long_context": 0.885,
+   "quote_long_query": 0.816,
+   "relish": 0.897,
+   "s2and": 0.951,
+   "scidocs": 0.496,
+   "search_test_in": 0.974,
+   "search_test_out": 0.956,
+   "statement": 0.89,
+   "trec_biogen": 0.918,
+   "trec_covid": 0.747
+  },
+  "retrieval": {
+   "abstractive_descriptions": {
+    "recall@10": 0.7228,
+    "recall@50": 0.9303,
+    "recall@100": 0.9652,
+    "recall@500": 0.996,
+    "recall@1000": 0.9989,
+    "ndcg10": 0.9232
+   },
+   "adhteb": {
+    "recall@10": 0.9614,
+    "recall@50": 0.986,
+    "recall@100": 0.9931,
+    "recall@500": 1.0,
+    "recall@1000": 1.0,
+    "ndcg10": 0.9235
+   },
+   "belb_entity_linking": {
+    "recall@10": 0.3712,
+    "recall@50": 0.5717,
+    "recall@100": 0.6453,
+    "recall@500": 0.828,
+    "recall@1000": 0.8977,
+    "ndcg10": 0.3019
+   },
+   "bioasq_task_b_answer": {
+    "recall@10": 0.5768,
+    "recall@50": 0.9539,
+    "recall@100": 0.9925,
+    "recall@500": 0.999,
+    "recall@1000": 0.9992,
+    "ndcg10": 0.9974
+   },
+   "bioasq_synergy_paper": {
+    "recall@10": 0.491,
+    "recall@50": 0.8894,
+    "recall@100": 0.9656,
+    "recall@500": 0.996,
+    "recall@1000": 0.9989,
+    "ndcg10": 0.9554
+   },
+   "bioasq_synergy_snippet": {
+    "recall@10": 0.4622,
+    "recall@50": 0.8913,
+    "recall@100": 0.9773,
+    "recall@500": 0.996,
+    "recall@1000": 0.9977,
+    "ndcg10": 0.9622
+   },
+   "citations_mix5_test_in": {
+    "recall@10": 0.4193,
+    "recall@50": 0.8401,
+    "recall@100": 0.9115,
+    "recall@500": 0.977,
+    "recall@1000": 0.9879,
+    "ndcg10": 0.952
+   },
+   "citations_mix5_test_out": {
+    "recall@10": 0.3807,
+    "recall@50": 0.8396,
+    "recall@100": 0.9133,
+    "recall@500": 0.981,
+    "recall@1000": 0.9919,
+    "ndcg10": 0.9542
+   },
+   "cure": {
+    "recall@10": 0.4486,
+    "recall@50": 0.8127,
+    "recall@100": 0.9134,
+    "recall@500": 0.992,
+    "recall@1000": 0.9989,
+    "ndcg10": 0.9242
+   },
+   "healthver": {
+    "recall@10": 0.2735,
+    "recall@50": 0.7482,
+    "recall@100": 0.8764,
+    "recall@500": 0.982,
+    "recall@1000": 0.995,
+    "ndcg10": 0.7898
+   },
+   "litsearch": {
+    "recall@10": 0.9572,
+    "recall@50": 0.995,
+    "recall@100": 0.9984,
+    "recall@500": 1.0,
+    "recall@1000": 1.0,
+    "ndcg10": 0.9364
+   },
+   "lrbench_pc": {
+    "recall@10": 0.8828,
+    "recall@50": 0.975,
+    "recall@100": 0.9944,
+    "recall@500": 1.0,
+    "recall@1000": 1.0,
+    "ndcg10": 0.834
+   },
+   "lrbench_rc": {
+    "recall@10": 0.819,
+    "recall@50": 0.959,
+    "recall@100": 0.9789,
+    "recall@500": 1.0,
+    "recall@1000": 1.0,
+    "ndcg10": 0.7927
+   },
+   "mdcr": {
+    "recall@10": 0.8531,
+    "recall@50": 0.964,
+    "recall@100": 0.9841,
+    "recall@500": 0.999,
+    "recall@1000": 0.9998,
+    "ndcg10": 0.8843
+   },
+   "mesh_test_in": {
+    "recall@10": 0.2671,
+    "recall@50": 0.644,
+    "recall@100": 0.7968,
+    "recall@500": 0.955,
+    "recall@1000": 0.9799,
+    "ndcg10": 0.8389
+   },
+   "mesh_test_out": {
+    "recall@10": 0.2567,
+    "recall@50": 0.642,
+    "recall@100": 0.8007,
+    "recall@500": 0.965,
+    "recall@1000": 0.9844,
+    "ndcg10": 0.8734
+   },
+   "mir": {
+    "recall@10": 0.8739,
+    "recall@50": 0.941,
+    "recall@100": 0.9635,
+    "recall@500": 1.0,
+    "recall@1000": 1.0,
+    "ndcg10": 0.8497
+   },
+   "nfcorpus": {
+    "recall@10": 0.2763,
+    "recall@50": 0.4562,
+    "recall@100": 0.5218,
+    "recall@500": 0.694,
+    "recall@1000": 0.7843,
+    "ndcg10": 0.7008
+   },
+   "paper": {
+    "recall@10": 0.4725,
+    "recall@50": 0.8938,
+    "recall@100": 0.953,
+    "recall@500": 0.99,
+    "recall@1000": 0.995,
+    "ndcg10": 0.8735
+   },
+   "paper_long_query": {
+    "recall@10": 0.6455,
+    "recall@50": 0.9649,
+    "recall@100": 0.9856,
+    "recall@500": 0.998,
+    "recall@1000": 1.0,
+    "ndcg10": 0.8689
+   },
+   "patent_citations_mix5_test_in": {
+    "recall@10": 0.2781,
+    "recall@50": 0.6352,
+    "recall@100": 0.7416,
+    "recall@500": 0.883,
+    "recall@1000": 0.9185,
+    "ndcg10": 0.8721
+   },
+   "patent_citations_mix5_test_out": {
+    "recall@10": 0.3676,
+    "recall@50": 0.7034,
+    "recall@100": 0.7999,
+    "recall@500": 0.914,
+    "recall@1000": 0.9371,
+    "ndcg10": 0.8199
+   },
+   "patenteb_effect2full": {
+    "recall@10": 0.8197,
+    "recall@50": 0.923,
+    "recall@100": 0.9529,
+    "recall@500": 0.985,
+    "recall@1000": 0.9942,
+    "ndcg10": 0.8072
+   },
+   "patenteb_effect2substance": {
+    "recall@10": 0.7828,
+    "recall@50": 0.9066,
+    "recall@100": 0.9379,
+    "recall@500": 0.982,
+    "recall@1000": 0.9896,
+    "ndcg10": 0.7643
+   },
+   "patenteb_problem2full": {
+    "recall@10": 0.9239,
+    "recall@50": 0.979,
+    "recall@100": 0.9873,
+    "recall@500": 0.995,
+    "recall@1000": 0.999,
+    "ndcg10": 0.9051
+   },
+   "patenteb_problem2solution": {
+    "recall@10": 0.9051,
+    "recall@50": 0.9636,
+    "recall@100": 0.9845,
+    "recall@500": 0.998,
+    "recall@1000": 0.9991,
+    "ndcg10": 0.8753
+   },
+   "patenteb_retrieval_in": {
+    "recall@10": 0.7936,
+    "recall@50": 0.9487,
+    "recall@100": 0.9786,
+    "recall@500": 0.998,
+    "recall@1000": 0.999,
+    "ndcg10": 0.7638
+   },
+   "patenteb_retrieval_mixed": {
+    "recall@10": 0.7288,
+    "recall@50": 0.9292,
+    "recall@100": 0.9668,
+    "recall@500": 0.997,
+    "recall@1000": 0.9997,
+    "ndcg10": 0.723
+   },
+   "patenteb_retrieval_out": {
+    "recall@10": 0.4568,
+    "recall@50": 0.7917,
+    "recall@100": 0.8835,
+    "recall@500": 0.971,
+    "recall@1000": 0.9834,
+    "ndcg10": 0.6644
+   },
+   "patenteb_title2full": {
+    "recall@10": 0.7374,
+    "recall@50": 0.9221,
+    "recall@100": 0.9633,
+    "recall@500": 0.993,
+    "recall@1000": 0.9966,
+    "ndcg10": 0.8805
+   },
+   "patentmatch": {
+    "recall@10": 0.4412,
+    "recall@50": 0.7584,
+    "recall@100": 0.8454,
+    "recall@500": 0.965,
+    "recall@1000": 0.9867,
+    "ndcg10": 0.7519
+   },
+   "patrepeval_assignee_patent_match": {
+    "recall@10": 0.4061,
+    "recall@50": 0.5659,
+    "recall@100": 0.6181,
+    "recall@500": 0.767,
+    "recall@1000": 0.8216,
+    "ndcg10": 0.512
+   },
+   "patrepeval_paper_patent_retrieval": {
+    "recall@10": 0.56,
+    "recall@50": 0.8264,
+    "recall@100": 0.8914,
+    "recall@500": 0.974,
+    "recall@1000": 0.9867,
+    "ndcg10": 0.7994
+   },
+   "patrepeval_papers_cocite": {
+    "recall@10": 0.2073,
+    "recall@50": 0.3101,
+    "recall@100": 0.3649,
+    "recall@500": 0.484,
+    "recall@1000": 0.5457,
+    "ndcg10": 0.2668
+   },
+   "patrepeval_patent_cite": {
+    "recall@10": 0.4949,
+    "recall@50": 0.8086,
+    "recall@100": 0.8891,
+    "recall@500": 0.969,
+    "recall@1000": 0.9834,
+    "ndcg10": 0.8308
+   },
+   "patrepeval_patent_cocite": {
+    "recall@10": 0.237,
+    "recall@50": 0.3956,
+    "recall@100": 0.4767,
+    "recall@500": 0.656,
+    "recall@1000": 0.74,
+    "ndcg10": 0.4228
+   },
+   "patrepeval_patent_paper_citation": {
+    "recall@10": 0.3777,
+    "recall@50": 0.6853,
+    "recall@100": 0.7926,
+    "recall@500": 0.925,
+    "recall@1000": 0.9539,
+    "ndcg10": 0.8292
+   },
+   "patrepeval_ppp_paper_patent": {
+    "recall@10": 0.997,
+    "recall@50": 1.0,
+    "recall@100": 1.0,
+    "recall@500": 1.0,
+    "recall@1000": 1.0,
+    "ndcg10": 0.9881
+   },
+   "patrepeval_pqr_paper_patent": {
+    "recall@10": 0.4092,
+    "recall@50": 0.7278,
+    "recall@100": 0.8314,
+    "recall@500": 0.968,
+    "recall@1000": 0.9854,
+    "ndcg10": 0.724
+   },
+   "patrepeval_pqr_patent_paper": {
+    "recall@10": 0.195,
+    "recall@50": 0.4484,
+    "recall@100": 0.5847,
+    "recall@500": 0.805,
+    "recall@1000": 0.8652,
+    "ndcg10": 0.7971
+   },
+   "patrepeval_same_initial_assignee": {
+    "recall@10": 0.3015,
+    "recall@50": 0.4429,
+    "recall@100": 0.501,
+    "recall@500": 0.627,
+    "recall@1000": 0.6923,
+    "ndcg10": 0.4859
+   },
+   "patrepeval_same_inventor": {
+    "recall@10": 0.1548,
+    "recall@50": 0.2552,
+    "recall@100": 0.3086,
+    "recall@500": 0.451,
+    "recall@1000": 0.5241,
+    "ndcg10": 0.2887
+   },
+   "qasper_evidence_reranking": {
+    "recall@10": 0.943,
+    "recall@50": 0.9855,
+    "recall@100": 0.9922,
+    "recall@500": 1.0,
+    "recall@1000": 1.0,
+    "ndcg10": 0.9181
+   },
+   "quote": {
+    "recall@10": 0.4748,
+    "recall@50": 0.8571,
+    "recall@100": 0.9256,
+    "recall@500": 0.98,
+    "recall@1000": 0.9912,
+    "ndcg10": 0.8423
+   },
+   "quote_long_context": {
+    "recall@10": 0.7281,
+    "recall@50": 0.9604,
+    "recall@100": 0.983,
+    "recall@500": 0.999,
+    "recall@1000": 0.9998,
+    "ndcg10": 0.8533
+   },
+   "quote_long_query": {
+    "recall@10": 0.5659,
+    "recall@50": 0.8489,
+    "recall@100": 0.919,
+    "recall@500": 0.985,
+    "recall@1000": 0.9918,
+    "ndcg10": 0.8022
+   },
+   "relish": {
+    "recall@10": 0.5415,
+    "recall@50": 0.9401,
+    "recall@100": 0.9745,
+    "recall@500": 0.997,
+    "recall@1000": 0.9987,
+    "ndcg10": 0.9524
+   },
+   "s2and": {
+    "recall@10": 0.8597,
+    "recall@50": 0.957,
+    "recall@100": 0.9836,
+    "recall@500": 0.9991,
+    "recall@1000": 1.0,
+    "ndcg10": 0.8783
+   },
+   "scidocs": {
+    "recall@10": 0.4346,
+    "recall@50": 0.7351,
+    "recall@100": 0.8114,
+    "recall@500": 0.911,
+    "recall@1000": 0.9404,
+    "ndcg10": 0.7713
+   },
+   "search_test_in": {
+    "recall@10": 0.854,
+    "recall@50": 0.9692,
+    "recall@100": 0.9867,
+    "recall@500": 0.998,
+    "recall@1000": 0.9995,
+    "ndcg10": 0.9546
+   },
+   "search_test_out": {
+    "recall@10": 0.796,
+    "recall@50": 0.9566,
+    "recall@100": 0.9821,
+    "recall@500": 0.998,
+    "recall@1000": 0.9992,
+    "ndcg10": 0.934
+   },
+   "statement": {
+    "recall@10": 0.6928,
+    "recall@50": 0.9299,
+    "recall@100": 0.9732,
+    "recall@500": 0.999,
+    "recall@1000": 0.9996,
+    "ndcg10": 0.8635
+   },
+   "trec_biogen": {
+    "recall@10": 0.4445,
+    "recall@50": 0.9124,
+    "recall@100": 0.9648,
+    "recall@500": 0.995,
+    "recall@1000": 0.9985,
+    "ndcg10": 0.8785
+   },
+   "trec_covid": {
+    "recall@10": 0.0242,
+    "recall@50": 0.1174,
+    "recall@100": 0.2165,
+    "recall@500": 0.587,
+    "recall@1000": 0.7391,
+    "ndcg10": 1.0
+   }
+  }
+ }
+}

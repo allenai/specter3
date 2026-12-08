@@ -1,0 +1,9 @@
+# L4-L6: adds zerank-2 distillation on ten negatives per row. specter3-base.yaml (L7) adds Matryoshka training.
+base: ../specter3-base.yaml
+loss:
+  gist_mrl_dims: null
+training:
+  output_dir: runs/ladder_L6
+wandb:
+  run_name: ladder_L6
+  run_group: ladder_L6

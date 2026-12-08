@@ -1,0 +1,16 @@
+# Trained on 8 GPUs with DeepSpeed ZeRO-2 (batch 16 per GPU).
+base: specter3-base.yaml
+model:
+  name: Octen/Octen-Embedding-4B
+  doc_prompt: ' '
+loss:
+  gist_mrl_dims: [256, 512, 1024, 2560]
+training:
+  batch_size: 16
+  eval_batch_size: 16
+  learning_rate: 2.0e-05
+  deepspeed_config: configs/train/deepspeed_zero2.json
+  output_dir: runs/specter3-large
+wandb:
+  run_name: specter3-large
+  run_group: specter3-large
