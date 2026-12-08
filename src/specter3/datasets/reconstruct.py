@@ -304,15 +304,27 @@ def _diff(spec: TableSpec, expected_rows, actual_rows) -> dict[str, Any]:
     }
 
 
+def _is_subset(result: Mapping[str, Any], query_rows, document_rows) -> bool:
+    """Whether a verified root holds only published rows (see ``verify``)."""
+    if query_rows is None or document_rows is None or not result["contract"]["passed"]:
+        return False
+    diffs = [result[name] for name in ("query_records_diff", "documents_diff") if name in result]
+    return all(diff["extra"] == 0 and diff["changed"] == 0 for diff in diffs)
+
+
 def verify(
-    root: Path, manifest: ArtifactManifest, query_rows=None, document_rows=None
+    root: Path, manifest: ArtifactManifest, query_rows=None, document_rows=None, side=None
 ) -> dict[str, Any]:
     """Compare a reconstructed root with its manifest's expected digests.
 
-    With the manifest rows, mismatches also get a per-key diff.
+    With the manifest rows, mismatches also get a per-key diff, and ``subset``
+    says whether the root is a consistent subset of the release: every row it
+    holds matches its published row and hashes, nothing is extra, and the kept
+    rows reference only kept documents. That is what a partial rebuild should
+    be. A haystack also needs ``side`` (its identifier tables) for this check.
     """
     if manifest.haystack:
-        return _verify_haystack(root, manifest, query_rows, document_rows)
+        return _verify_haystack(root, manifest, query_rows, document_rows, side)
     actual_queries = read_query_records(root).to_pylist()
     actual_documents = read_document_store(root).to_pylist()
     query_spec, document_spec = manifest.query_records, manifest.documents
@@ -339,6 +351,7 @@ def verify(
         result["query_records_diff"] = _diff(query_spec, query_rows, actual_queries)
     if document_rows is not None and not result["matches"]["documents"]:
         result["documents_diff"] = _diff(document_spec, document_rows, actual_documents)
+    result["subset"] = _is_subset(result, query_rows, document_rows)
     return result
 
 
@@ -487,7 +500,7 @@ def _table_columns(manifest: ArtifactManifest, name: str) -> list[str]:
 
 
 def _verify_haystack(
-    root: Path, manifest: ArtifactManifest, query_rows=None, document_rows=None
+    root: Path, manifest: ArtifactManifest, query_rows=None, document_rows=None, side=None
 ) -> dict[str, Any]:
     actual_queries = read_query_records(root, HAYSTACK_QUERIES_DIR).to_pylist()
     actual_documents = read_document_store(root).to_pylist()
@@ -523,4 +536,24 @@ def _verify_haystack(
         result["query_records_diff"] = _diff(query_spec, query_rows, actual_queries)
     if document_rows is not None and not result["matches"]["documents"]:
         result["documents_diff"] = _diff(document_spec, document_rows, actual_documents)
+    if side is not None:
+        expected_tables = _haystack_tables(manifest, side)
+        result["tables_subset"] = {
+            name: result["matches"][name]
+            or _rows_within(tables[name], expected_tables[name], _table_columns(manifest, name))
+            for name in manifest.tables
+        }
+    result["subset"] = _is_subset(result, query_rows, document_rows) and (
+        side is not None and all(result["tables_subset"].values())
+    )
     return result
+
+
+def _rows_within(actual, expected, columns: list[str]) -> bool:
+    """Whether every actual identifier-table row is one of the expected rows."""
+
+    def key(row):
+        return tuple(json.dumps(row.get(column), sort_keys=True, default=str) for column in columns)
+
+    allowed = {key(row) for row in expected}
+    return all(key(row) in allowed for row in actual)

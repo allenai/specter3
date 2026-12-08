@@ -147,6 +147,13 @@ def test_changed_upstream_fails_or_drops_with_partial(artifact, tmp_path):
     qrels = read_query_records(tmp_path / "b", "qrels").to_pylist()
     assert {r["doc_id"] for r in qrels} == {"d1", "d2"}
     assert not verify(tmp_path / "b", manifest)["parity"]
+    check = verify(tmp_path / "b", manifest, queries, documents, side)
+    assert not check["parity"] and check["subset"], check
+    assert not verify(tmp_path / "b", manifest, queries, documents)["subset"]
+    # A full rebuild with a qrels row the release does not have is not a subset.
+    qrels.append({**qrels[0], "doc_id": "d3"})
+    write_query_records(tmp_path / "b", qrels, list(qrels[0]), "qrels")
+    assert not verify(tmp_path / "b", manifest, queries, documents, side)["subset"]
 
 
 def test_query_text_must_equal_its_anchor(tmp_path):

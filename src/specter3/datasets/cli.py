@@ -235,13 +235,14 @@ def _pull_rebuilt(
         print(f"{split.target}: FAILED: {error}", file=sys.stderr)
         return False
     resolver = adapter.open(upstream_files, manifest)
+    allow_partial = args.allow_partial or (adapter.partial_by_default and not args.exact)
     result = reconstruct(
         manifest,
         query_rows,
         document_rows,
         resolver,
         output,
-        allow_partial=args.allow_partial,
+        allow_partial=allow_partial,
         side=side,
         provenance={
             "release": source.location,
@@ -258,9 +259,10 @@ def _pull_rebuilt(
     else:
         report_path.unlink(missing_ok=True)
     if result.parity == PARITY_FAILED:
+        hint = "without --exact" if adapter.partial_by_default else "with --allow-partial"
         print(
             f"{split.target}: FAILED, {result.discrepancies.total} upstream discrepancies "
-            f"(report: {report_path}); rerun with --allow-partial to keep matching rows",
+            f"(report: {report_path}); rerun {hint} to keep matching rows",
             file=sys.stderr,
         )
         return False
@@ -274,9 +276,16 @@ def _pull_rebuilt(
             return False
         print(f"{split.target}: rebuilt, exact parity -> {output}")
     else:
+        default = (
+            f" ({adapter.name} rebuilds from live upstream records and is written partially "
+            "by default; --exact fails instead)"
+            if adapter.partial_by_default and not args.allow_partial
+            else ""
+        )
         print(
             f"{split.target}: rebuilt, PARTIAL (not exact parity): dropped {result.dropped_rows} "
             f"rows and {result.dropped_documents} documents; report: {report_path} -> {output}"
+            f"{default}"
         )
     return True
 
@@ -356,15 +365,33 @@ def _verify_targets(release: Release, root: Path, target: str | None) -> list[tu
 
 def _verify_rebuilt(source: Source, split: Split, root: Path) -> dict:
     files = fetch_split(source, split)
-    manifest, query_rows, document_rows = load_artifact(files[ARTIFACT_MANIFEST].parent)
-    result = verify(root, manifest, query_rows, document_rows)
+    artifact = files[ARTIFACT_MANIFEST].parent
+    manifest, query_rows, document_rows = load_artifact(artifact)
+    side = load_side(artifact, manifest) if manifest.haystack else None
+    result = verify(root, manifest, query_rows, document_rows, side)
     result["target"] = split.target
     result["route"] = split.route
     result["ok"] = result["parity"]
     output_manifest = root / MANIFEST
     if output_manifest.is_file():
         result["output_parity"] = json.loads(output_manifest.read_text()).get("parity")
+    # A partial rebuild is a correct copy of what it kept: accept it when every
+    # row it holds matches the release and nothing else changed.
+    result["partial"] = (
+        not result["parity"] and result.get("output_parity") == "partial" and result["subset"]
+    )
+    if result["partial"]:
+        result["ok"] = True
     return result
+
+
+def _missing_note(result: dict) -> str:
+    counts = [
+        f"{result[name]['missing']} {label}"
+        for name, label in (("query_records_diff", "rows"), ("documents_diff", "documents"))
+        if name in result
+    ]
+    return ", ".join(counts) or "nothing"
 
 
 def _cmd_verify(args: argparse.Namespace) -> int:
@@ -390,7 +417,12 @@ def _cmd_verify(args: argparse.Namespace) -> int:
         results.append(result)
         if args.json:
             continue
-        if result["ok"]:
+        if result.get("partial"):
+            print(
+                f"{split.target}: OK, PARTIAL (written without {_missing_note(result)} whose "
+                f"upstream changed) -> {path}"
+            )
+        elif result["ok"]:
             print(f"{split.target}: OK -> {path}")
         elif "error" in result:
             print(f"{split.target}: cannot check: {result['error']}")
@@ -469,10 +501,17 @@ def build_parser() -> argparse.ArgumentParser:
     pull.add_argument(
         "--workers", type=int, default=8, help="parallel downloads (default: %(default)s)"
     )
-    pull.add_argument(
+    strictness = pull.add_mutually_exclusive_group()
+    strictness.add_argument(
         "--allow-partial",
         action="store_true",
-        help="keep rows whose text still matches when upstream records are missing or changed",
+        help="keep rows whose text still matches when upstream records are missing or changed "
+        "(always on for Mesh, which rebuilds from live PubMed records)",
+    )
+    strictness.add_argument(
+        "--exact",
+        action="store_true",
+        help="fail every part that cannot be rebuilt exactly, Mesh included",
     )
     pull.set_defaults(func=_cmd_pull)
 

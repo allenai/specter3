@@ -87,6 +87,11 @@ class Adapter(ABC):
     # EFetch): records can change after publication, so drift is expected and
     # reported rather than treated as a publishing error.
     live_upstream: bool = False
+    # True when drift is routine enough that ``pull`` writes the rows that still
+    # match (as with --allow-partial) unless the user passes --exact. Mesh: most
+    # of its text comes from live PubMed records, which NCBI revises daily, and
+    # no durable public snapshot exists to pin instead.
+    partial_by_default: bool = False
     # True when the published text cannot be recreated from public sources and
     # the release instead ships hashes of upstream-derived text (see
     # ``derived_texts``). The reconstruction then differs from the internal

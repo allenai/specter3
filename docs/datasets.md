@@ -36,7 +36,8 @@ A local directory that exists wins over the Hub form.
 | `--split NAME` (alias `--variant`) | limit bare part targets to these splits (repeatable) |
 | `--hosted-only` | only the hosted parts; no upstream downloads |
 | `--source KEY=PATH` | a file you downloaded yourself, e.g. `umls_2017aa=/path/to/umls-2017AA-full.zip`; it must match its pinned checksum |
-| `--allow-partial` | keep the rows whose text still matches when upstream records changed (see below) |
+| `--allow-partial` | keep the rows whose text still matches when upstream records changed (see below); always on for Mesh |
+| `--exact` | fail every part that cannot be rebuilt exactly, Mesh included |
 | `--workers N` | parallel downloads (default 8) |
 | `--cache DIR` | download cache (default `~/.cache/specter3-datasets`, or `SPECTER3_DATASETS_CACHE`) |
 
@@ -100,7 +101,14 @@ When an upstream record is missing or has changed, that split fails and the tool
 `<out>/<part>/<split>.discrepancies.json`. To keep everything that still matches, pass
 `--allow-partial`. That drops changed documents and every row that references them, and records
 `"parity": "partial"` with the dropped counts in `manifest.json` and `stats.json`. A partial output
-never claims exact parity, and `verify` reports it as a mismatch.
+never claims exact parity. `verify` reports it as `OK, PARTIAL` when every row and document it holds
+matches the release, nothing is extra, and the kept rows reference only kept documents; anything else
+is a mismatch.
+
+Mesh is partial by default. Its text comes from live PubMed records, which NCBI revises daily, and no
+durable public snapshot exists to pin instead: a clean pull of v1.0 one day after it was built found
+9 revised records across its dev and test splits. `pull` therefore writes Mesh splits as if
+`--allow-partial` were passed and says so; `--exact` makes them fail like every other part.
 
 Text hashes are SHA-256 over UTF-8 after `nfc_lf_v1` normalization: Unicode NFC and LF line endings.
 No other characters change.
@@ -235,8 +243,9 @@ Failed requests are retried with backoff.
 ### PubMed-backed datasets
 
 TREC BioGen and MeSH fetch PubMed records through NCBI EFetch, 1,000 PMIDs per request. PubMed has no
-snapshots, so a record revised after the release shows up as drift: the split fails with a discrepancy
-report, and `--allow-partial` keeps everything else. Without an API key, NCBI allows 3 requests per
+snapshots, so a record revised after the release shows up as drift. A TREC BioGen split then fails
+with a discrepancy report, and `--allow-partial` keeps everything else; a Mesh split is written without
+the revised documents by default (see Parity and upstream drift). Without an API key, NCBI allows 3 requests per
 second, so the pull runs at most 2 requests at a time. Set `NCBI_API_KEY` (free from NCBI) to go about
 three times faster.
 

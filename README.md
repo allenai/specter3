@@ -65,7 +65,8 @@ specter3-datasets verify ./specter3_data --release allenai/specter-bench@v1.0
 
 - Every hosted file is checked against the release's sha256 manifest, and every rebuilt text against
   its published hash. A rebuilt part whose upstream changed is not written; `--allow-partial` keeps the
-  rows that still match and writes a discrepancy report.
+  rows that still match and writes a discrepancy report. Mesh, rebuilt from live PubMed records, is
+  written that way by default (`--exact` turns it off).
 - `--source KEY=PATH` passes a file you download yourself (BELB needs your licensed UMLS 2017AA
   `umls-2017AA-full.zip`). Without it, a whole-release pull skips that part, says how to get the file,
   and writes everything else.

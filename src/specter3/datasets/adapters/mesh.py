@@ -14,7 +14,11 @@ in every copied column, so rebuilt ids differ from the internal ones by that
 rewrite (``public_id``).
 
 Each document's ``upstream_ref`` column holds its PMID. PubMed records can be
-revised after publication, so drift is possible (``live_upstream``).
+revised after publication, so drift is routine (``live_upstream``): a clean
+pull of v1.0 one day after it was built found 9 revised records. ``pull``
+therefore writes Mesh splits partially by default (``partial_by_default``),
+dropping the changed documents and the rows that reference them; ``--exact``
+fails instead.
 """
 
 from __future__ import annotations
@@ -96,6 +100,7 @@ class MeshAdapter(Adapter):
     datasets = ("filtering_queue_mesh_v8b_v2", "filtering_queue_mesh_v8j_v2")
     upstream_files = ()
     live_upstream = True
+    partial_by_default = True
     derived_text = True
     release_notes = (RELEASE_NOTE,)
 

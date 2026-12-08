@@ -7,7 +7,11 @@ import pytest
 from conftest import DOC_TEXT, ToyAdapter, write_upstream
 from specter3.datasets.adapters import register, unregister
 from specter3.datasets.cli import main
-from specter3.datasets.formatted import read_document_store, read_query_records
+from specter3.datasets.formatted import (
+    read_document_store,
+    read_query_records,
+    write_document_store,
+)
 from specter3.datasets.manifest import ReleaseIndex
 from specter3.datasets.release import Release, SelectionError, select_splits
 
@@ -84,6 +88,80 @@ def test_upstream_drift_fails_by_default(toy_release):
         assert json.loads((root / "manifest.json").read_text())["parity"] == "partial"
     finally:
         unregister(adapter.name)
+
+
+def _verify(toy_release, root, *extra):
+    return main(
+        [
+            "--cache",
+            str(toy_release["tmp"] / "cache"),
+            "verify",
+            str(root),
+            "--release",
+            str(toy_release["release"]),
+            "--target",
+            "toy_dataset:base",
+            *extra,
+        ]
+    )
+
+
+class PartialByDefaultAdapter(ToyAdapter):
+    partial_by_default = True
+
+
+def test_partial_by_default_adapter_writes_matching_rows(toy_release, capsys):
+    drifted = write_upstream(
+        toy_release["tmp"] / "drifted" / "toy_source.json",
+        doc_text=DOC_TEXT | {"d2": "Title: Unrelated\n\nAbstract: Revised record."},
+    )
+    adapter = register(PartialByDefaultAdapter(drifted))
+    try:
+        code, out = _pull(toy_release, "--exact")
+        assert code == 1
+        assert not (out / "toy_dataset" / "base").exists()
+        assert "rerun without --exact" in capsys.readouterr().err
+
+        code, out = _pull(toy_release)
+        assert code == 0
+        root = out / "toy_dataset" / "base"
+        assert [row["row_id"] for row in read_query_records(root).to_pylist()] == ["r3"]
+        assert json.loads((root / "manifest.json").read_text())["parity"] == "partial"
+        assert "written partially by default; --exact fails instead" in capsys.readouterr().out
+
+        assert _verify(toy_release, root) == 0
+        assert "OK, PARTIAL (written without 2 rows, 1 documents" in capsys.readouterr().out
+
+    finally:
+        unregister(adapter.name)
+
+
+def test_verify_rejects_a_partial_copy_with_changed_text(toy_release, capsys):
+    drifted = write_upstream(
+        toy_release["tmp"] / "drifted" / "toy_source.json",
+        doc_text=DOC_TEXT | {"d2": "Title: Unrelated\n\nAbstract: Revised record."},
+    )
+    adapter = register(ToyAdapter(drifted))
+    try:
+        code, out = _pull(toy_release, "--allow-partial")
+        assert code == 0
+        root = out / "toy_dataset" / "base"
+        assert _verify(toy_release, root) == 0
+        store = read_document_store(root)
+        rows = store.to_pylist()
+        rows[0]["text"] = "tampered"
+        write_document_store(root, rows, store.column_names)
+        capsys.readouterr()
+        assert _verify(toy_release, root) == 1
+        assert "MISMATCH (written with --allow-partial)" in capsys.readouterr().out
+    finally:
+        unregister(adapter.name)
+
+
+def test_allow_partial_and_exact_are_exclusive(toy_release):
+    with pytest.raises(SystemExit) as error:
+        _pull(toy_release, "--allow-partial", "--exact")
+    assert error.value.code == 2
 
 
 def test_missing_upstream_record_is_a_discrepancy(toy_release):
