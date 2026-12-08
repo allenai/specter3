@@ -108,3 +108,18 @@ python filter/remove_retain_finetune_eval.py \
 ```
 
 Pass `--backend fake` to the fine-tuning script for a dry run without a GPU.
+
+## Citation
+
+If you use SPECTER3 or SPECTER-Bench, please cite:
+
+```bibtex
+@techreport{singh2026specter3,
+  title       = {{SPECTER3}: Embeddings for Scientific Search and Patent Retrieval},
+  author      = {Singh, Amanpreet and Atmakuri, Shriya and Haddad, Dany and Kishore, Varsha and Tiktinsky, Aryeh and Feldman, Sergey and Downey, Doug},
+  institution = {Allen Institute for AI},
+  year        = {2026},
+  month       = dec,
+  url         = {https://allenai.org/papers/specter3}
+}
+```
