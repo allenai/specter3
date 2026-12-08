@@ -32,15 +32,11 @@ pip install -e ".[datasets,scirepeval]"
 pip install --no-build-isolation flash-attn==2.7.4.post1 deepspeed    # training only
 ```
 
-Code for the late-interaction model (SPECTER3-late) is not part of this repository yet.
-
 ## Datasets
 
 The SPECTER3 training and evaluation data are released as the Hugging Face dataset
-[`allenai/specter-bench`](https://huggingface.co/datasets/allenai/specter-bench) (private for now; each
-release is a tag such as `v1.2`). Most parts are hosted there. A few come from sources whose terms do
-not allow redistributing their text (BELB's documents are UMLS concepts, for example); for those the release has only identifiers, labels, candidate order and a
-SHA-256 hash of each text field, and the `specter3-datasets` tool rebuilds the text from the original
+[`allenai/specter-bench`](https://huggingface.co/datasets/allenai/specter-bench). Most parts are hosted there. A few come from sources whose terms do
+not allow redistributing their text, and the `specter3-datasets` tool rebuilds those from the original
 provider on your machine. One `pull` gives the whole dataset in one layout:
 
 ```bash
@@ -71,8 +67,7 @@ specter3-datasets verify ./specter3_data --release allenai/specter-bench@v1.2
 - `--source KEY=PATH` passes a file you download yourself (BELB needs your licensed UMLS 2017AA
   `umls-2017AA-full.zip`). Without it, a whole-release pull skips that part, says how to get the file,
   and writes everything else.
-- While the repository is private, log in with an account that has access (`hf auth login`, or set
-  `HF_TOKEN`).
+
 - Downloads are cached in `~/.cache/specter3-datasets` (`--cache` or `SPECTER3_DATASETS_CACHE` to change
   it) and resume, so rerunning a command is safe.
 
@@ -81,19 +76,16 @@ format and the upstream adapters. Tests: `pytest tests/datasets` (no network).
 
 ## Before you pull the data
 
-`specter3-datasets pull` (above) needs four things from you. Without the last three it still writes everything else and
+`specter3-datasets pull` (above) needs three things from you. Without these three it still writes everything else and
 skips those parts; evaluation and training then skip them too, with a message.
 
-1. **Hugging Face access.** `hf auth login`, or `export HF_TOKEN=...`. While the data and model repositories are private
-   the account needs access to them, and a fine-grained token needs read permission for the `allenai` organization (and
-   "read access to public gated repos" for PatenTEB), not only for your own namespace.
-2. **PatenTEB (8 test sets).** Accept the terms on each dataset page with that account: `effect2full`,
+1. **PatenTEB (8 test sets).** Accept the terms on each dataset page with that account: `effect2full`,
    `effect2substance`, `problem2full`, `problem2solution`, `retrieval_IN`, `retrieval_OUT`, `retrieval_MIXED` and
    `title2full` under [huggingface.co/datalyes](https://huggingface.co/datalyes).
-3. **HealthVer (dev and test sets).** Download the MultiVerS archive and pass it to `pull` (do not extract it):
+2. **HealthVer (dev and test sets).** Download the MultiVerS archive and pass it to `pull` (do not extract it):
    `curl -L -O https://scifact.s3.us-west-2.amazonaws.com/longchecker/latest/data.tar.gz`, then
    `--source longchecker_data=data.tar.gz`.
-4. **BELB (training, dev and test sets).** Needs the UMLS 2017AA release, which requires a free UMLS licence; see the
+3. **BELB (training, dev and test sets).** Needs the UMLS 2017AA release, which requires a free UMLS licence; see the
    Datasets section. Pass it with `--source umls_2017aa=umls-2017AA-full.zip`. The released models were trained with
    BELB; without it the training configs run on the other ten datasets.
 
@@ -151,7 +143,7 @@ Each input file is JSONL with one example per line: `sample_id`, `split`, `datas
 (candidate) for pairwise rows; `text_a` (anchor), `text_b` (reference positive) and `text_c` (candidate) for triplet
 rows.
 
-Fine-tune (the released run used one GPU and `pytorch/pytorch:2.5.1-cuda12.1-cudnn9-runtime`):
+Fine-tune:
 
 ```bash
 python filter/remove_retain_selected_filter_entrypoint.py \
