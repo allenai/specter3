@@ -140,5 +140,6 @@ zerank-2:
   prompts: none
   batch_size: 32
 
-# In the report but not runnable from this file: SPECTER2 (needs the `adapters` package), Qwen3-Embedding-0.6B-academic and
+# In the report but not runnable from this file: SPECTER2 (needs the `adapters` package, whose releases all pin
+# transformers 4.x, so it needs its own environment), Qwen3-Embedding-0.6B-academic and
 # pplx-decider (its own code and environment).
