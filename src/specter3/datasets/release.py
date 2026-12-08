@@ -50,7 +50,9 @@ to ``<out>/<part>/<split>/``. ``route`` says how:
   at their path relative to ``root``.
 - ``ids_only``: the files under ``root`` are a reconstruction artifact
   (``artifact.json`` plus its two manifest tables, see ``manifest``). The
-  part's ``adapter`` rebuilds the text from the upstream provider.
+  part's ``adapter`` rebuilds the text from the upstream provider. A train
+  split may also ship ``training_rows.parquet`` (the negatives each training
+  row was trained on, ids only), which is copied into the rebuilt split.
 
 ``collection_version``, ``publishable`` (default true), ``notes`` and the
 optional part fields ``description``, ``license`` and ``upstream`` are

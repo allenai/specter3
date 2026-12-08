@@ -29,10 +29,13 @@ from specter3.datasets.manifest import ARTIFACT_MANIFEST
 from specter3.datasets.reconstruct import (
     PARITY_EXACT,
     PARITY_FAILED,
+    TRAINING_ROWS,
+    install_training_rows,
     load_artifact,
     load_side,
     reconstruct,
     verify,
+    verify_training_rows,
 )
 from specter3.datasets.release import (
     Release,
@@ -293,6 +296,8 @@ def _pull_rebuilt(
     if not result.contract["passed"]:
         print(f"{split.target}: contract validation failed: {result.contract}", file=sys.stderr)
         return False
+    if TRAINING_ROWS in files:
+        install_training_rows(files[TRAINING_ROWS], output)
     if result.parity == PARITY_EXACT:
         check = verify(output, manifest)
         if not check["parity"]:
@@ -406,6 +411,13 @@ def _verify_rebuilt(source: Source, split: Split, root: Path) -> dict:
     )
     if result["partial"]:
         result["ok"] = True
+    if TRAINING_ROWS in split.files:
+        problem = verify_training_rows(
+            root, split.files[TRAINING_ROWS]["sha256"], result.get("output_parity") == "partial"
+        )
+        result["training_rows"] = problem or "ok"
+        if problem:
+            result["ok"] = result["partial"] = False
     return result
 
 
@@ -461,7 +473,11 @@ def _cmd_verify(args: argparse.Namespace) -> int:
                 if result.get("output_parity") == "partial"
                 else ""
             )
-            print(f"{split.target}: MISMATCH{note} -> {path}: digests {result['matches']}")
+            rows = result.get("training_rows")
+            training = f"; {rows}" if rows not in (None, "ok") else ""
+            print(
+                f"{split.target}: MISMATCH{note} -> {path}: digests {result['matches']}{training}"
+            )
     if args.json:
         print(json.dumps(results, indent=2, default=str))
     return 0 if all(result["ok"] for result in results) else 1
