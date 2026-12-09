@@ -3,8 +3,13 @@
 Training and evaluation code for SPECTER3, a family of embedding models for scientific papers and patents, and for
 SPECTER-Bench, the benchmark it is trained and evaluated on.
 
-Models: [`allenai/specter3-small`, `-base`, `-large`, `-late`](https://huggingface.co/collections/allenai/specter3).
+Models and Experiment Results: [`allenai/specter3-small`, `-base`, `-large`, `-late`](https://huggingface.co/collections/allenai/specter3).
+
 Data: [`allenai/specter-bench`](https://huggingface.co/datasets/allenai/specter-bench).
+
+Blog: [`allenai.org/blog/specter3`](https://allenai.org/blog/specter3)
+
+Tech Report: [`allenai.org/papers/specter3`](https://allenai.org/papers/specter3)
 
 ## Layout
 
