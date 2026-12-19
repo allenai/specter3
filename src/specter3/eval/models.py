@@ -3,9 +3,11 @@ from __future__ import annotations
 
 import glob
 import hashlib
+import importlib.util
 import os
 import re
 import uuid
+from pathlib import Path
 
 import numpy as np
 import yaml
@@ -30,6 +32,8 @@ PATENTEB_PROMPTS = {
 def select_models(which: str, rerankers: bool = False) -> dict[str, dict]:
     """A name, a group or a model id (comma-separated) -> {name: spec}. An unknown name is loaded as a Sentence Transformers id."""
     known = yaml.safe_load(open(MODELS_FILE))
+    for extra in filter(None, os.environ.get("SPECTER3_MODELS", "").split(",")):   # --models of scripts/evaluate.py
+        known.update(yaml.safe_load(open(extra)) or {})
     out = {}
     for item in which.split(","):
         group = {n: s for n, s in known.items() if s.get("group") == item}
@@ -42,7 +46,30 @@ def select_models(which: str, rerankers: bool = False) -> dict[str, dict]:
             out[name] = {"id": item, "prompts": "all"}
     if rerankers:
         out.update({n: s for n, s in known.items() if s.get("group") == "rerankers"})
-    return out
+    ordered = {}   # an ensemble reads its members' saved results, so they are scored before it
+    for n, s in out.items():
+        ordered.update({m: known[m] for m in s.get("members", []) if m not in out})
+    return {**ordered, **{n: s for n, s in out.items() if not s.get("members")}, **{n: s for n, s in out.items() if s.get("members")}}
+
+
+def in_env(env: str | None) -> bool:
+    """Whether this interpreter can load the models of environment `env` (scripts/setup_env.sh)."""
+    if env == "late":
+        try:
+            import sentence_transformers
+        except ImportError:
+            return False
+        return hasattr(sentence_transformers, "MultiVectorEncoder")
+    if env == "decider":
+        return importlib.util.find_spec("pplx_decider") is not None
+    return True
+
+
+def env_python(env: str) -> str | None:
+    """The interpreter of environment `env`: SPECTER3_VENVS/<env> or <clone>/.venvs/<env>; None if it is not set up."""
+    root = os.environ.get("SPECTER3_VENVS") or Path(__file__).resolve().parents[3] / ".venvs"
+    py = Path(root) / env / "bin" / "python"
+    return str(py) if py.exists() else None
 
 
 def prefixes(spec: dict, s: dict) -> tuple[str, str]:
@@ -53,7 +80,11 @@ def prefixes(spec: dict, s: dict) -> tuple[str, str]:
             return PATENTEB_PROMPTS[s["name"]]
         return s["prompt"].strip().rstrip(".") + ": ", "encode document for retrieval: "
     prompted = s.get("prompt") and (use == "all" or (use == "asymmetric" and not s.get("symmetric")))
-    query = spec.get("query_prefix") or (f"Instruct: {s['prompt']}\nQuery: " if prompted else "")
+    # prompt ablations: another instruction for some parts (part_prompts) or for every prompted set (default_prompt)
+    prompt = spec.get("part_prompts", {}).get(s["part"], spec.get("default_prompt", s.get("prompt")))
+    query = spec.get("query_prefix") or (f"Instruct: {prompt}\nQuery: " if prompted else "")
+    if s.get("symmetric") and not prompted and "symmetric_query_prefix" in spec:   # e.g. a document prompt on both sides
+        query = spec["symmetric_query_prefix"]
     return query, spec.get("doc_prefix", "")
 
 
@@ -178,8 +209,86 @@ class Reranker:
         return out
 
 
+class Late:
+    """Late-interaction (multi-vector) model scored with MaxSim. Needs the late environment (scripts/setup_env.sh late)."""
+
+    def __init__(self, name: str, spec: dict, device: str = "cuda"):
+        from specter3.late_interaction.scoring import MaxSimScorer
+        self.name, self.spec = name, spec
+        self.scorer = MaxSimScorer(spec["id"], device, batch_size=spec.get("batch_size", 32), doc_max_length=spec.get("max_seq_length", 8192),
+                                   trust_remote_code=spec.get("trust_remote_code", False))
+        self.scorer.set_query_length(spec.get("query_length", spec.get("max_seq_length", 8192)))
+
+    def encode(self, queries: list[str], docs: list[str]):
+        import torch
+        batch = self.scorer.batch_size
+        while True:
+            try:
+                self.scorer.encode_queries(queries)
+                self.scorer.encode_documents(docs)
+                break
+            except torch.OutOfMemoryError:
+                self.scorer._release_device_state()
+                if self.scorer.batch_size <= 1:
+                    raise
+                self.scorer.batch_size //= 2
+        self.scorer.batch_size = batch
+
+    def sim(self, query: int, docs: list[int], mean: bool = False) -> np.ndarray:
+        """MaxSim of one encoded query against encoded documents; `mean` divides by the query's token count."""
+        s = self.scorer.score(query, docs).numpy()
+        return s / max(1, self.scorer._q[query].shape[0]) if mean else s
+
+
+class Decider:
+    """pplx-decider: one request per (query, candidate) pair, scored by the logit margin of Yes over No. The request
+    carries no task instruction. Needs the decider environment (scripts/setup_env.sh decider)."""
+
+    INSTRUCTION = "Should a search for the query return the candidate?"
+    CRITERIA = {"true": "Yes: the candidate is a relevant result for the query.",
+                "false": "No: the candidate is not a relevant result for the query."}
+
+    def __init__(self, name: str, spec: dict, device: str = "cuda"):
+        import torch
+        from pplx_decider import Decider as Model
+        self.name, self.spec = name, spec
+        self.model = Model.from_pretrained(spec["id"], device=device, fast=spec.get("fast", True), max_length=spec.get("max_seq_length", 32768))
+
+        class Readout(torch.nn.Module):
+            """The decision head in float32. The stock head is a bfloat16 Linear, whose rounded logits tie many margins."""
+
+            def __init__(self, weight):
+                super().__init__()
+                self.register_buffer("weight", weight.detach().float())
+
+            def forward(self, x):
+                return torch.nn.functional.linear(x.float(), self.weight)
+
+        self.model.readout = Readout(self.model.readout.weight)
+
+    @classmethod
+    def request(cls, query: str, candidate: str) -> dict:
+        return {"state": f"Query:\n{query}\n\nCandidate:\n{candidate}",
+                "questions": {"relevant": {"type": "noul", "instructions": cls.INSTRUCTION, "criteria": cls.CRITERIA}}}
+
+    def score(self, pairs: list[tuple[str, str]]) -> np.ndarray:
+        order = sorted(range(len(pairs)), key=lambda i: len(pairs[i][0]) + len(pairs[i][1]))
+        out, chunk = np.empty(len(pairs), np.float32), self.spec.get("chunk", 2000)
+        for i in range(0, len(order), chunk):
+            idx = order[i:i + chunk]
+            logits = self.model.logits([self.request(*pairs[j]) for j in idx])
+            for j, lg in zip(idx, logits):
+                no, yes = next(iter(lg.values()))   # a noul question returns [false, true]
+                out[j] = yes - no
+        return out
+
+
 def build(name: str, spec: dict, cache_dir: str, device: str = "cuda"):
     loader = spec.get("loader", "st")
+    if loader == "late":
+        return Late(name, spec, device)
+    if loader == "decider":
+        return Decider(name, spec, device)
     if loader == "cross_encoder":
         return Reranker(name, spec, device)
     return Embedder(name, spec, cache_dir, device)

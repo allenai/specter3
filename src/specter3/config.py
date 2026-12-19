@@ -49,6 +49,15 @@ class DatasetConfig:
     # <part>/train/training_rows.parquet.
     row_selection_path: Optional[str] = None
     sample_rows: Optional[int] = None  # with row_selection_path: train on a seeded sample of this many of its rows
+    sample_half: Optional[str] = None  # with row_selection_path: "first" | "second" half of a seeded shuffle of its rows (two entries of one
+                                       # part, e.g. one prompted and one not, then train on disjoint rows)
+    # Train-only (prompt ablations). self_align adds an `anchor_doc` column = the anchor text encoded as a DOCUMENT (the model's document
+    # prompt, raw if none); the loss with loss.self_align_weight > 0 pulls it toward the anchor's own (prompted) query embedding, so the one
+    # stored document vector can serve as the query of a symmetric search. anchor_as_doc: an UNPROMPTED dataset's anchor and documents all
+    # get the model's document prompt (symmetric task trained in document format).
+    self_align: bool = False
+    anchor_as_doc: bool = False
+    keep_row_id: bool = False     # derived-only (scripts/score_teacher.py): emit each row's row_id as a column
     dataset_setting: Optional[str] = None  # dataset_setting=<x> partition value; inferred from path if None
     seed: Optional[int] = None    # per-dataset RNG seed; inherits from Config.seed if None
     eval_mode: str = "per_query"  # eval-only. "per_query" | "list"
@@ -82,6 +91,11 @@ class LossConfig:
     gist_distill_student_temp: float = 0.05 # student cosines / this -> student distribution
     gist_mask_same_query: bool = False      # mask in-batch positives that belong to the SAME query as the anchor (another row of that query in the
                                             # gathered batch): its positive is a true positive, not a negative. Needs the query-group id in `label`.
+    self_align_weight: float = 0.0          # >0 (with dataset self_align): + w * alignment of each anchor's DOCUMENT embedding (column anchor_doc) to its
+                                            # own query embedding (column anchor) -- a separate loss instance for the self_align datasets
+    self_align_mode: str = "cos"            # "cos": mean 1 - cos(doc, query); "nce": InfoNCE doc -> own query among the device batch's queries
+                                            # (other rows of the same query masked), temperature = gist_temperature
+    self_align_stopgrad: bool = True        # query side detached: only the document embedding moves toward the query
     gist_spread_weight: float = 0.0         # spread-out (GOR) regularizer ("When Queries Crowd", EMNLP 2026): + w * (mean off-diagonal squared
                                             # cosine among the device batch's anchors + among their positives); 0 = off
     gist_mrl_dims: Optional[list] = None     # Matryoshka: the GIST loss (with its KD term) on the first d dims of every embedding for each d, averaged
@@ -100,6 +114,10 @@ class LossConfig:
     emb_distill_columns: str = "all"        # "all": the query and every document of the row; "query_pos": the query and its positive (jina-v5's pairs)
     emb_distill_teacher_dims: Optional[int] = None  # use the first d teacher dims, renormalised (pplx: the teacher's 1024-d MRL prefix)
     emb_distill_teacher_doc_prompt: str = ""  # the teacher's own document prompt (Octen-Embedding: " "), swapped in for the student's
+    emb_distill_xnce_weight: float = 0.0    # cross-model InfoNCE (compatibility: 0.6B queries searching 4B documents): student query vs the
+                                            # TEACHER's documents (the row's positive + negatives + every other device row's, at the teacher dims),
+                                            # temperature gist_temperature; in-batch teacher documents the teacher itself scores above its own
+                                            # positive - gist_margin are masked (GIST-style, teacher as guide). Needs emb_distill_columns: all
 
 
 @dataclass

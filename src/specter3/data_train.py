@@ -148,6 +148,10 @@ def _build_training_dataset_query_records(spec: DatasetConfig, rng: random.Rando
         if len(selection_negs) != len(sel["row_id"]):
             raise ValueError(f"[{spec.name}] row_selection_path has duplicate row_ids")
         keep = [r for r in selection_negs if r not in short]
+        if spec.sample_half:   # the same shuffle for both entries of a part, whatever their own seeds
+            order = sorted(keep)
+            random.Random(20261121).shuffle(order)
+            keep = order[:len(order) // 2] if spec.sample_half == "first" else order[len(order) // 2:]
         if spec.sample_rows and spec.sample_rows < len(keep):
             keep = rng.sample(keep, spec.sample_rows)
         selection_negs = {r: selection_negs[r] for r in keep}
@@ -198,6 +202,8 @@ def _build_training_dataset_query_records(spec: DatasetConfig, rng: random.Rando
             out["label"] = []
         if qgroup:
             out["qgroup"] = []
+        if spec.keep_row_id:
+            out["row_id"] = []
         n = len(batch["query_id"])
         for i in range(n):
             anchor_text = None
@@ -241,6 +247,8 @@ def _build_training_dataset_query_records(spec: DatasetConfig, rng: random.Rando
                 out["label"].append([float(x) for x in selection_labels[batch["row_id"][i]]])
             if qgroup:
                 out["qgroup"].append(str(batch["query_id"][i]))
+            if spec.keep_row_id:
+                out["row_id"].append(batch["row_id"][i])
         return out
 
     return _map_and_shuffle(sampled_table, build_rows, spec.name, seed)
@@ -286,6 +294,9 @@ def build_train_datasets(specs: list[DatasetConfig], data_cfg: DataConfig, globa
             continue
         seed = spec.seed if spec.seed is not None else global_seed
         ds = make_dataset(spec, seed=seed, is_eval=is_eval)
+        if spec.self_align and not is_eval:   # anchor_doc = the anchor text again, encoded with the document prompt (train.py)
+            ds = ds.add_column("anchor_doc", list(ds["anchor"]))
+            logger.info("[%s] self_align: anchor_doc column added (%d rows)", spec.name, len(ds))
         logger.info("[%s] ready: %d rows | %s", spec.name, len(ds), memory_summary())
         datasets[spec.name] = ds
     return datasets

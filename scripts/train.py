@@ -169,7 +169,9 @@ def _install_emb_distill(lc: LossConfig, loss, model: SentenceTransformer, model
     loss.emb_teacher = t                            # submodules: moved to the device with the loss; the frozen teacher is not optimised
     loss.emb_proj = proj                            # trainable: in the optimizer via the loss module (grads averaged across ranks by EmbProjSync)
     loss.emb_cfg = dict(mode=lc.emb_distill_mode, weight=lc.emb_distill_weight, only=lc.emb_distill_only, columns=lc.emb_distill_columns,
-                        dims=lc.emb_distill_teacher_dims, doc=(DOC_EXTRA, lc.emb_distill_teacher_doc_prompt))
+                        dims=lc.emb_distill_teacher_dims, doc=(DOC_EXTRA, lc.emb_distill_teacher_doc_prompt), xnce=lc.emb_distill_xnce_weight)
+    assert not lc.emb_distill_xnce_weight or (lc.emb_distill_columns == "all" and lc.emb_distill_mode == "mse"), "xnce: columns all, mse mode"
+    assert not (lc.emb_distill_xnce_weight and lc.emb_distill_only), "xnce is an added term: emb_distill_only must be false"
     loss.tokenizer = model.tokenizer                # decode the student's tokens for the teacher
 
 
@@ -222,6 +224,16 @@ def build_loss_dict(lc: LossConfig, model: SentenceTransformer, model_kwargs: di
     eval_loss = HardNegInfoNCELoss(model, scale=1.0 / lc.gist_temperature, loss_cfg=lc)
     is_eval = lambda n: (getattr(specs_by_name.get(n), "split", "") or "").startswith(("dev", "test"))
     out = {name: (eval_loss if is_eval(name) else loss_fn) for name in dataset_names}
+    align = [n for n in dataset_names if not is_eval(n) and getattr(specs_by_name.get(n), "self_align", False)]
+    if align:
+        # self_align datasets carry an extra anchor_doc column: their own loss instance (same model, same settings) adds the alignment term
+        assert lc.self_align_weight > 0, "dataset self_align needs loss.self_align_weight > 0"
+        al = build_loss(lc, model, model_kwargs)
+        al.align_cfg = dict(weight=lc.self_align_weight, mode=lc.self_align_mode, stopgrad=lc.self_align_stopgrad)
+        for n in align:
+            out[n] = al
+        logging.getLogger("specter3").info("self_align (w %.3g, %s, stopgrad %s) on: %s", lc.self_align_weight, lc.self_align_mode,
+                                           lc.self_align_stopgrad, ", ".join(sorted(align)))
     return out
 
 
@@ -414,8 +426,12 @@ def main() -> None:
     if tc.train_with_prompts:
         from specter3.instructions import query_prefix, doc_prefix
         per_dataset = {}
+        from specter3.instructions import DOC_EXTRA
         for spec in dc.datasets:
             if not spec.prompt:
+                if spec.anchor_as_doc and DOC_EXTRA:   # symmetric task in document format: every column a document
+                    per_dataset[spec.name] = {c: DOC_EXTRA for c in ["anchor", "positive"] + [f"negative_{i}" for i in range(1, spec.num_negatives + 1)]
+                                              + (["anchor_doc"] if spec.self_align else [])}
                 continue
             cols = {"anchor": query_prefix(spec.prompt, spec.query_type)}
             dp = doc_prefix(spec.prompt, spec.candidate_type)
@@ -423,6 +439,8 @@ def main() -> None:
                 cols["positive"] = dp
                 for i in range(1, spec.num_negatives + 1):
                     cols[f"negative_{i}"] = dp
+            if spec.self_align and DOC_EXTRA:   # the anchor as a document (no task prefix: one format for every stored document)
+                cols["anchor_doc"] = DOC_EXTRA
             per_dataset[spec.name] = cols
         if per_dataset:
             prompts = per_dataset

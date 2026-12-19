@@ -155,6 +155,18 @@ def emb_distill_loss(self, reps):
     d = docs.mean(1).mean() if cfg["mode"] == "mse" else docs.sum(1).mean()
     self._last_emb_distill = (float(q.detach()), float(d.detach()))
     out = cfg["weight"] * (q + d)
+    if cfg.get("xnce"):
+        # cross-model InfoNCE: this device's student queries against the teacher's documents of this device's rows (positives first, then
+        # each negative column), teacher-guided false-negative masking (mask where teacher(q, d) > teacher(q, own positive) - margin)
+        sq = F.normalize(torch.cat(reps[0]).float(), dim=-1); cols = sorted(c for c in T if c > 0)
+        tq, td = T[0].to(sq.device), torch.cat([T[c] for c in cols]).to(sq.device)          # [B, d], [B * n_docs, d]
+        b = sq.size(0); own = torch.arange(b, device=sq.device)
+        g = tq @ td.T; gpos = g[own, own].unsqueeze(1)
+        mask = g > gpos - self.margin; mask[own, own] = False
+        logits = (sq @ td.T).masked_fill(mask, float("-inf")) / self.temperature
+        x = F.cross_entropy(logits, own)
+        self._last_emb_distill = self._last_emb_distill + (float(x.detach()),)
+        out = out + cfg["xnce"] * x
     return out
 
 
@@ -204,6 +216,29 @@ def quarto_weight(loss, sentence_feature) -> float:
     return sum(ws) / max(1, len(ws))
 
 
+def self_align_loss(self, q, d):
+    """loss.self_align_*: weight * alignment of each row's anchor DOCUMENT embedding d (column anchor_doc) to its own query
+    embedding q (column anchor). cos: mean 1 - cos(d, q). nce: InfoNCE d_i -> q_i among this device's queries, other rows of the same query
+    (same query-group id) masked. Query side detached when stopgrad."""
+    import torch
+    import torch.nn.functional as F
+    cfg = self.align_cfg; t = q.detach() if cfg["stopgrad"] else q
+    d, t = F.normalize(d.float(), dim=-1), F.normalize(t.float(), dim=-1)
+    cos = (d * t).sum(-1)
+    if cfg["mode"] == "cos":
+        loss = (1 - cos).mean()
+    else:
+        logits = d @ t.T
+        lab = getattr(self, "_distill_labels", None); own = torch.arange(d.size(0), device=d.device)
+        if getattr(self, "mask_same_query", False) and torch.is_tensor(lab) and lab.dim() == 2 and lab.size(0) == d.size(0):
+            g = lab[:, 0].to(d.device)
+            dup = (g[:, None] == g[None, :]); dup[own, own] = False
+            logits = logits.masked_fill(dup, float("-inf"))
+        loss = F.cross_entropy(logits / self.temperature, own)
+    self._last_align = (float(loss.detach()), float(cos.mean().detach()))
+    return cfg["weight"] * loss
+
+
 def patch_cached_gist_mask_control():
     """Patch CachedGISTEmbedLoss.calculate_loss so that when ``self.mask_explicit_negs``
     is False, the guide false-negative masking is skipped on the EXPLICIT negative columns
@@ -220,6 +255,21 @@ def patch_cached_gist_mask_control():
             raise ValueError("reps and reps_guided must have the same length")
         # Optional embedding distillation from a teacher embedder (loss.emb_distill_*): its term first; alone when emb_distill_only.
         losses = []
+        # Optional self-alignment (loss.self_align_*, a separate loss instance for the self_align datasets): the LAST column is anchor_doc,
+        # never a candidate; its term is added and the column is dropped before the ranking loss.
+        if getattr(self, "align_cfg", None) is not None:
+            if len(reps) < 3:
+                raise ValueError(f"self_align loss got {len(reps)} columns; expected anchor, positive, negatives..., anchor_doc")
+            al = self_align_loss(self, torch.cat(reps[0]), torch.cat(reps[-1]))
+            reps, reps_guided = reps[:-1], reps_guided[:-1]
+            if with_backward:
+                al.backward()
+                al = al.detach()
+            losses.append(al)
+            self._al_calls = getattr(self, "_al_calls", 0) + 1
+            if self._al_calls % 50 == 1 and (not torch.distributed.is_initialized() or torch.distributed.get_rank() == 0):
+                logger.info("[self-align] call %d: loss %.4f | mean cos(doc, query) %.4f (x weight %.2f, %s)", self._al_calls,
+                            *self._last_align, self.align_cfg["weight"], self.align_cfg["mode"])
         if getattr(self, "emb_cfg", None) is not None:
             self._t_collect = False                       # the teacher ran in the no-grad pass; never in the backward re-embedding
             ed = emb_distill_loss(self, reps)
@@ -229,8 +279,8 @@ def patch_cached_gist_mask_control():
             losses.append(ed)
             self._ed_calls = getattr(self, "_ed_calls", 0) + 1
             if self._ed_calls % 50 == 1 and (not torch.distributed.is_initialized() or torch.distributed.get_rank() == 0):
-                logger.info("[emb-distill] call %d: query %.4f docs %.4f (x weight %.2f)", self._ed_calls, *self._last_emb_distill,
-                            self.emb_cfg["weight"])
+                logger.info("[emb-distill] call %d: query %.4f docs %.4f (x weight %.2f)%s", self._ed_calls, *self._last_emb_distill[:2],
+                            self.emb_cfg["weight"], f" | xnce {self._last_emb_distill[2]:.4f}" if len(self._last_emb_distill) > 2 else "")
             if self.emb_cfg["only"]:
                 return sum(losses)
         anchors = torch.cat(reps[0])

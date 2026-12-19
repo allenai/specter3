@@ -46,3 +46,21 @@ def top3(sims: np.ndarray) -> float:
     """Set-to-set score: s1 + s2/2 + s3/3 over the three largest pairwise similarities."""
     top = np.sort(np.asarray(sims).ravel())[::-1][:3]
     return float(sum(v / (i + 1) for i, v in enumerate(top)))
+
+
+AGGREGATIONS = ("top3", "p75", "max", "mean", "whole")
+
+
+def aggregate(sims: np.ndarray, how: str = "top3") -> float:
+    """Set-to-set score from the pairwise similarities of the two sets' items. top3 is the report's choice; p75 is the mean
+    of the similarities at or above their 75th percentile. ("whole" embeds each set as one text: nothing to aggregate.)"""
+    a = np.asarray(sims).ravel()
+    if how == "top3":
+        return top3(a)
+    if how == "max":
+        return float(a.max())
+    if how == "mean":
+        return float(a.mean())
+    if how == "p75":
+        return float(a[a >= np.percentile(a, 75)].mean())
+    raise ValueError(f"unknown aggregation {how!r}")

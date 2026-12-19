@@ -1,0 +1,11 @@
+# pplx-decider environment (`--model pplx-decider`, `--model pplx-decider-flash`, scripts/score_teacher.py --teacher pplx-decider).
+# The pplx_decider package is not on PyPI: it ships inside the model repository (source/), with its own pins of torch
+# (2.14.0) and transformers (5.17.0). scripts/setup_env.sh decider downloads source/ and installs it with its `fast` extra,
+# then this package without its dependencies, then the few packages below that the evaluation code needs.
+numpy
+pyyaml>=6.0
+pyarrow>=15.0
+omegaconf>=2.3
+pydantic>=2.0
+tqdm
+datasets>=2.19          # scripts/score_teacher.py reads the training rows with the training code

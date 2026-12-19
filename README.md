@@ -18,12 +18,18 @@ Tech Report: [`allenai.org/papers/specter3`](https://allenai.org/papers/specter3
 | Path | Contents |
 |---|---|
 | `src/specter3/` | Training package: config, data loading, GIST-style contrastive loss with reranker distillation and Matryoshka training, samplers, in-training evaluation |
+| `src/specter3/late_interaction/` | MaxSim scoring for the late-interaction (multi-vector) models |
 | `src/specter3/datasets/` | `specter3-datasets` CLI: downloads the data release and rebuilds its ids-only parts ([reference](docs/datasets.md)) |
 | `scripts/train.py` | Training entry point: `python scripts/train.py configs/train/specter3-base.yaml` |
-| `configs/train/` | Training configurations: the three released models, the recipe ladder, and the ablations as command-line overrides (see its README) |
+| `configs/train/` | Training configurations: the three released models, the recipe ladder, and the ablations as command-line overrides or as configs written by `scripts/make_config.py` (see its README) |
 | `src/specter3/eval/` | Evaluation package: set and model lists, ranking, whole-corpus retrieval, compression, metrics |
 | `scripts/evaluate.py` | Evaluation entry point: `python scripts/evaluate.py --model specter3-base --sets test` |
 | `configs/eval/` | The 28 development and 54 test sets (`sets.yaml`), the models of the report (`models.yaml`), and the report's per-set values for the released models (`expected.json`) |
+| `scripts/compare.py` | Difference between two scored models with the report's paired bootstrap |
+| `scripts/evaluate_cross.py`, `scripts/build_compat_init.py` | Cross-model compatibility ablation: queries of one model over documents of another; the Procrustes-initialised starting model |
+| `scripts/score_teacher.py` | Teacher-choice ablation: scores the training rows with another reranker and builds rows with a per-task teacher |
+| `late_interaction/` | Training of the late-interaction (multi-vector) models on the same training data |
+| `scripts/setup_env.sh`, `envs/` | The two extra environments (late interaction, pplx-decider) |
 | `filter/` | ModernBERT false-negative filter: fine-tuning and threshold selection |
 | `configs/filter/` | Configuration of the released ModernBERT filter run |
 | `labeling/` | Labelling prompts: Gemini (filter training labels) and GPT (development and test relabelling) |
@@ -38,6 +44,20 @@ git clone https://github.com/allenai/specter3 && cd specter3
 pip install -e ".[datasets,scirepeval]"
 pip install --no-build-isolation flash-attn==2.7.4.post1 deepspeed    # training only
 ```
+
+That environment covers the dense models and every baseline embedder. Two groups of models need package versions it
+cannot hold, and each gets its own environment under `.venvs/`, created by one command:
+
+```bash
+scripts/setup_env.sh late       # late interaction: Sentence Transformers 6.2 (SPECTER3-late, pplx-embed-v2-late, LateOn)
+scripts/setup_env.sh decider    # pplx-decider: its own package and pins (torch 2.14); Python 3.12+, Hugging Face token with access
+```
+
+You never activate them. `scripts/evaluate.py` and `scripts/score_teacher.py` start the right interpreter by themselves
+for the models that need it (`env:` in `configs/eval/models.yaml`), and write to the same results folder. Only the
+late-interaction trainer is launched from its environment explicitly (`.venvs/late/bin/torchrun`, see Training).
+`SPECTER3_VENVS=<folder>` puts the environments elsewhere; `envs/*.txt` list what each adds. SPECTER2 is the one model
+of the report that is not runnable here: its `adapters` package needs transformers 4.x.
 
 ## Datasets
 
@@ -113,10 +133,14 @@ python scripts/evaluate.py --model specter3 --sets test                # ranking
 python scripts/evaluate.py --model specter3 --sets test --retrieval    # whole-corpus retrieval: recall@k
 python scripts/evaluate.py --model specter3 --sets test --compress     # truncated and binary embeddings (also with --retrieval)
 python scripts/evaluate.py --model baselines --sets dev,test --rerankers
+python scripts/evaluate.py --model late --sets test                    # late interaction (ranking only), in .venvs/late
+python scripts/evaluate.py --model deciders --sets test                # pplx-decider, -flash and the zerank-2 + pplx-decider ensemble
+python scripts/evaluate.py --model specter3-base --sets dev --aggregation max    # set-to-set sets with another aggregation
+python scripts/compare.py specter3-base harrier-0.6b --sets test       # difference with a paired-bootstrap 95% interval
 python scripts/eval_scirepeval.py --model specter3                     # needs: pip install -e ".[scirepeval]"
 ```
 
-`--model` takes a name or a group (`specter3`, `baselines`, `rerankers`) from `configs/eval/models.yaml`, or
+`--model` takes a name or a group (`specter3`, `baselines`, `late`, `rerankers`, `deciders`) from `configs/eval/models.yaml`, or
 any Sentence Transformers id or local folder (`--model runs/specter3-small`). Results go to `results/<model>/`,
 embeddings are cached in `results/embeddings/<model>/`, and a rerun only computes what is missing; a folder is cached
 under its last two path components, so delete that cache after retraining into the same folder. For the released models
@@ -126,6 +150,31 @@ Each call uses one GPU. To use several, start one call per GPU with a different 
 (`CUDA_VISIBLE_DEVICES=1 python scripts/evaluate.py --model harrier-0.6b ...`); they can share `--out`.
 
 Sets whose data is not in the data folder are skipped.
+
+**Scoring your own checkpoint.** A folder given to `--model` is scored with the task instruction on every set and
+without compressed variants. The SPECTER3 models are trained and scored differently: no instruction on the symmetric
+sets (paper to paper, passage to passage), and `--compress` needs the Matryoshka dimensions. To score a retrained
+model as in the report, describe it in a small file in the format of `configs/eval/models.yaml` and pass it with `--models`:
+
+```yaml
+# my_models.yaml
+my-base:
+  id: runs/specter3-base/checkpoint-1682
+  prompts: asymmetric
+  dims: [1024, 512, 256]
+```
+
+```bash
+python scripts/evaluate.py --models my_models.yaml --model my-base --sets dev --compress
+python scripts/compare.py my-base specter3-base --sets dev
+```
+
+`scripts/make_config.py` writes such a file next to every ablation config it generates.
+
+The rerankers read each query-candidate pair jointly. pplx-decider (27B, about 52 GB of weights) scores one request
+per pair with no task instruction, by the logit margin of Yes over No, and reads a reviewer's or author's whole profile
+as one text. `zerank-2+pplx-decider` averages the two models' z-scored scores per row from their saved results, and
+scores the two members first if they are missing.
 
 ## Training
 
@@ -140,6 +189,25 @@ python scripts/train.py configs/train/specter3-base.yaml training.max_steps=10  
 warning (BELB needs a licensed UMLS copy to build). The release withholds some documents, so 12% of the `citations_mix5`
 rows and 4% of the `search` rows list fewer than 10 negatives; rows with fewer negatives than the config's
 `num_negatives` are not trained on (logged per dataset).
+
+**Late interaction.** SPECTER3-late trains the same rows, instructions and teacher scores with MaxSim scoring, in the
+late environment:
+
+```bash
+SPECTER3_DATA=./specter3_data .venvs/late/bin/torchrun --nproc_per_node 4 late_interaction/train_colbert.py \
+    --config configs/train/specter3-base.yaml --out runs/specter3-late \
+    --init perplexity-ai/pplx-embed-v2-late-0.6b --init-mv --guide none --ddp-find-unused \
+    --lr 2e-5 --temperature 0.02 --kd-student-temp 0.02 --query-length 4096 --document-length 4096 \
+    --batch-size 32 --grad-accum 4 --mini-batch-size 32 --score-mini-batch-size 8 --mini-batch-pad-tokens 16384 \
+    --no-grad-ckpt --max-steps 1682 --stop-step 1682 --warmup-steps 168 --save-steps 20 --save-total-limit 2 \
+    --eval-save-steps 1682 --resume
+```
+
+The final weights are in `runs/specter3-late/eval_ckpt/step-1682`. The two larger backbones of the report use the same
+command with another `--init`: late-v1 is `--init perplexity-ai/pplx-embed-v1-late-0.6b --trust-remote-code`, and
+late-24L starts from the 24-layer model that `.venvs/late/bin/python late_interaction/grow_layers.py --out
+runs/pplx-v2-late-grow24 --check cuda` builds. Score a trained late model through a `--models` file with
+`loader: late`, `env: late`, `prompts: asymmetric` and `trust_remote_code: true`.
 
 ## False-negative filter
 

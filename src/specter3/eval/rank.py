@@ -5,7 +5,7 @@ import numpy as np
 
 from specter3.eval import metrics
 from specter3.eval.data import MAX_PARTS, load_ranking, load_retrieval, split_parts
-from specter3.eval.models import Embedder, prefixes
+from specter3.eval.models import Embedder, Late, prefixes
 
 
 def variants(spec: dict, compress: bool) -> list[str]:
@@ -37,21 +37,37 @@ def _embed(model: Embedder, texts: list[str], side: str, long: bool) -> tuple[np
     return model.embed(unique, side, long), {t: i for i, t in enumerate(unique)}
 
 
-def rank_set(model, s: dict, split: str, compress: bool = False) -> dict:
+def rank_set(model, s: dict, split: str, compress: bool = False, aggregation: str = "top3") -> dict:
     """-> {variant: {"metrics": means over rows, "rows": [per-row metrics]}}"""
     rows = load_ranking(s, split)
     qp, dp = prefixes(model.spec, s)
-    is_list = bool(s.get("list"))
+    is_list = bool(s.get("list")) and not model.spec.get("whole_lists") and aggregation != "whole"   # else a profile is read as one text
     parts = split_parts if is_list else (lambda t: [t])
     items = [([qp + a for a in parts(r["query"])], [[dp + p for p in parts(c)] for c in r["pos"] + r["neg"]]) for r in rows]
+    if isinstance(model, Late):
+        qi = {a: i for i, a in enumerate(dict.fromkeys(a for q, _ in items for a in q))}
+        di = {p: i for i, p in enumerate(dict.fromkeys(p for _, cands in items for c in cands for p in c))}
+        model.encode(list(qi), list(di))
+        per = []
+        for r, (q, cands) in zip(rows, items):
+            if is_list:   # scores of different query parts are compared, so MaxSim is averaged over the query's tokens
+                sim = np.stack([model.sim(qi[a], [di[p] for c in cands for p in c], mean=True) for a in q])
+                ends = np.cumsum([len(c) for c in cands])
+                scores = [metrics.top3(sim[:, e - len(c):e]) for c, e in zip(cands, ends)]
+            else:
+                scores = model.sim(qi[q[0]], [di[c[0]] for c in cands]).tolist()
+            per.append({"qid": r["qid"], **metrics.ranking_metrics(scores, len(r["pos"]))})
+        return {"full": {"metrics": metrics.mean(per), "rows": per}}
     if not isinstance(model, Embedder):
         pairs = list(dict.fromkeys((a, p) for q, cands in items for c in cands for a in q for p in c))
         score = dict(zip(pairs, model.score(pairs).tolist()))
-        per = []
+        per, kept = [], []
         for r, (q, cands) in zip(rows, items):
             scores = [metrics.top3(np.array([score[a, p] for a in q for p in c])) if is_list else score[q[0], c[0]] for c in cands]
             per.append({"qid": r["qid"], **metrics.ranking_metrics(scores, len(r["pos"]))})
-        return {"full": {"metrics": metrics.mean(per), "rows": per}}
+            kept.append({"n_pos": len(r["pos"]), "scores": [float(x) for x in scores]})
+        # candidates: each row's scores, positives first; read by the ensembles (ensemble_set)
+        return {"full": {"metrics": metrics.mean(per), "rows": per, "candidates": kept}}
     long = bool(s.get("whole_papers"))
     EQ, qi = _embed(model, [a for q, _ in items for a in q], "q", False)
     ED, di = _embed(model, [p for _, cands in items for c in cands for p in c], "d", long)
@@ -61,10 +77,28 @@ def rank_set(model, s: dict, split: str, compress: bool = False) -> dict:
         for r, (q, cands) in zip(rows, items):
             sim = similarity(EQ[[qi[a] for a in q]], ED[[di[p] for c in cands for p in c]], v, model.spec.get("score") == "l2")
             ends = np.cumsum([len(c) for c in cands])
-            scores = [metrics.top3(sim[:, e - len(c):e]) for c, e in zip(cands, ends)] if is_list else sim[0].tolist()
+            scores = [metrics.aggregate(sim[:, e - len(c):e], aggregation) for c, e in zip(cands, ends)] if is_list else sim[0].tolist()
             per.append({"qid": r["qid"], **metrics.ranking_metrics(scores, len(r["pos"]))})
         out[v] = {"metrics": metrics.mean(per), "rows": per}
     return out
+
+
+def ensemble_set(members: list[dict]) -> dict:
+    """Ensemble of rerankers from their saved results of one set: per row, the mean of the members' z-scored candidate scores."""
+    def z(x):
+        x = np.asarray(x, np.float64)
+        return (x - x.mean()) / x.std() if x.std() > 0 else np.zeros_like(x)
+    first = members[0]["full"]
+    for m in members:
+        if "candidates" not in m["full"]:
+            raise KeyError(f"the saved results of {m['model']} hold no candidate scores: delete that file and score the model again")
+        if [r["qid"] for r in m["full"]["rows"]] != [r["qid"] for r in first["rows"]]:
+            raise ValueError("the members were scored on different rows")
+    per = []
+    for i, row in enumerate(first["rows"]):
+        scores = np.mean([z(m["full"]["candidates"][i]["scores"]) for m in members], axis=0)
+        per.append({"qid": row["qid"], **metrics.ranking_metrics(scores.tolist(), first["candidates"][i]["n_pos"])})
+    return {"full": {"metrics": metrics.mean(per), "rows": per}}
 
 
 def _top3_columns(sim: np.ndarray) -> np.ndarray:
