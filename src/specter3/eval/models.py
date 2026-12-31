@@ -91,8 +91,8 @@ def prefixes(spec: dict, s: dict) -> tuple[str, str]:
 class Cache:
     """Embeddings on disk, keyed by the exact text encoded; float16, as the report's results were scored."""
 
-    def __init__(self, root: str, name: str):
-        self.dir = os.path.join(root, name.replace("/", "_"))
+    def __init__(self, root: str, name: str, max_len: int):
+        self.dir = os.path.join(root, name.replace("/", "_"), f"len{max_len}")
         os.makedirs(self.dir, exist_ok=True)
         self.index, self.chunks = {}, []
         for f in sorted(glob.glob(f"{self.dir}/*.npz")):
@@ -130,7 +130,8 @@ def _title_abstract(text: str, sep: str, lone_abstract: bool) -> str:
 class Embedder:
     def __init__(self, name: str, spec: dict, cache_dir: str, device: str = "cuda"):
         self.name, self.spec, self.device, self.model = name, spec, device, None
-        self.cache = Cache(cache_dir, name)
+        self.cache_dir = cache_dir
+        self._caches: dict[int, Cache] = {}
 
     def _load(self, max_seq_length: int):
         import torch
@@ -149,8 +150,7 @@ class Embedder:
         self.model.default_prompt_name = None
         self.model.eval()
 
-    def _encode(self, texts: list[str], long: bool) -> np.ndarray:
-        max_len = LONG_CONTEXT if long else self.spec.get("max_seq_length", 4096)
+    def _encode(self, texts: list[str], long: bool, max_len: int) -> np.ndarray:
         if self.model is None or getattr(self, "_max_len", None) != max_len:
             self._load(max_len)
             self._max_len = max_len
@@ -184,13 +184,18 @@ class Embedder:
 
     def embed(self, texts: list[str], side: str, long: bool = False) -> np.ndarray:
         """Embeddings of `texts` (already prefixed), encoding only what is not cached."""
+        # The same document may be truncated in one set and read in full in another.
+        max_len = LONG_CONTEXT if long else self.spec.get("max_seq_length", 4096)
+        if max_len not in self._caches:
+            self._caches[max_len] = Cache(self.cache_dir, self.name, max_len)
+        cache = self._caches[max_len]
         keys = [Cache.key(side, t) for t in texts]
-        todo = {k: t for k, t in zip(keys, texts) if k not in self.cache.index}
+        todo = {k: t for k, t in zip(keys, texts) if k not in cache.index}
         order = sorted(todo, key=lambda k: len(todo[k]))
         for i in range(0, len(order), 20000):
             chunk = order[i:i + 20000]
-            self.cache.put(chunk, self._encode([todo[k] for k in chunk], long))
-        return self.cache.get(keys)
+            cache.put(chunk, self._encode([todo[k] for k in chunk], long, max_len))
+        return cache.get(keys)
 
 
 class Reranker:
