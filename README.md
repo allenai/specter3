@@ -142,8 +142,11 @@ python scripts/eval_scirepeval.py --model specter3                     # needs: 
 
 `--model` takes a name or a group (`specter3`, `baselines`, `late`, `rerankers`, `deciders`) from `configs/eval/models.yaml`, or
 any Sentence Transformers id or local folder (`--model runs/specter3-small`). Results go to `results/<model>/`,
-embeddings are cached in `results/embeddings/<model>/`, and a rerun only computes what is missing; a folder is cached
-under its last two path components, so delete that cache after retraining into the same folder. For the released models
+and embeddings are cached in `results/embeddings/<model>/len<limit>/` by the encoder's sequence length limit.
+Older embedding files without a length are ignored because they may contain truncated papers. Existing result
+JSON files are still reused. To rescore with a fresh cache and fresh results, use a new `--out` directory
+and omit `--cache` or point it to a new location.
+A folder is cached under its last two path components, so delete that cache after retraining into the same folder. For the released models
 the script prints the difference from the report's per-set values.
 
 Each call uses one GPU. To use several, start one call per GPU with a different `--model`
